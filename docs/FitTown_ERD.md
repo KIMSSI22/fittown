@@ -2,9 +2,9 @@
 erDiagram
     users ||..o{ social_accounts : "소셜 연동"
     users ||--o| user_weights : "내 가중치"
-    users ||..o{ saved_locations : "위치 저장"
-    users ||..o{ saved_regions : "지역 저장"
-    regions ||..o{ saved_regions : "저장 대상"
+    users ||--o{ saved_locations : "위치 저장"
+    users ||--o{ saved_regions : "지역 저장"
+    regions ||--o{ saved_regions : "저장 대상"
     regions |o..o{ infra_facilities : "소속 행정동"
     regions ||--o{ region_infra_stats : "동별 집계"
     infra_categories ||--o{ region_infra_stats : "카테고리별 집계"
@@ -12,13 +12,23 @@ erDiagram
     regions ||..o{ compare_report_cache : "비교 지역 A"
     regions ||..o{ compare_report_cache : "비교 지역 B"
     data_versions ||..o{ compare_report_cache : "생성 기준 버전"
+    sidos ||..o{ sigungus : "소속 시도"
+    sigungus ||..o{ regions : "소속 시군구"
+    users ||..o{ posts : "글 작성"
+    sidos |o..o{ posts : "게시 지역(시도)"
+    sigungus |o..o{ posts : "게시 지역(시군구)"
+    regions |o..o{ posts : "게시 지역(동)"
+    posts ||..o{ comments : "댓글"
+    users ||..o{ comments : "댓글 작성"
+    comments |o..o{ comments : "대댓글"
 
     users {
         bigint id PK
         varchar login_id UK "일반가입 ID, 소셜 전용은 NULL"
         varchar password_hash "소셜 전용은 NULL"
         varchar email
-        varchar nickname
+        varchar nickname UK "게시판 작성자 표시명, 탈퇴 회원 제외하고 중복 불가"
+        varchar role "USER / ADMIN"
         timestamptz created_at
         timestamptz deleted_at "탈퇴(소프트 삭제)"
     }
@@ -39,11 +49,20 @@ erDiagram
         smallint w_safety "안전수준"
         timestamptz updated_at
     }
+    sidos {
+        char sido_code PK "시도코드 2자리"
+        varchar name
+        boolean is_active
+    }
+    sigungus {
+        char sigungu_code PK "시군구코드 5자리"
+        char sido_code FK
+        varchar name
+        boolean is_active
+    }
     regions {
         char adm_code PK "행정동코드 10자리"
-        char sigungu_code "adm_code 앞 5자리 (생성 컬럼)"
-        varchar sido
-        varchar sigungu
+        char sigungu_code FK "adm_code 앞 5자리"
         varchar dong_name
         geometry boundary "MultiPolygon, GIST"
         geometry boundary_display "단순화한 표시용 경계"
@@ -80,16 +99,16 @@ erDiagram
         timestamptz loaded_at "적재 완료 시각"
     }
     saved_locations {
+        bigint user_id PK, FK
         bigint id PK
-        bigint user_id FK
         varchar alias "자취방 후보 1"
         geometry location "Point"
         timestamptz created_at
     }
     saved_regions {
+        bigint user_id PK, FK
+        char adm_code PK, FK "UK(user_id, adm_code)"
         bigint id PK
-        bigint user_id FK
-        char adm_code FK "UK(user_id, adm_code)"
         timestamptz created_at
     }
     compare_report_cache {
@@ -99,5 +118,30 @@ erDiagram
         int version_id FK "UK(a, b, version_id)"
         text report
         timestamptz created_at "30일 지나면 삭제"
+    }
+    posts {
+        bigint id PK
+        bigint user_id FK
+        varchar category "말머리 6종"
+        char sido_code FK "지역 선택 안 하면 NULL"
+        char sigungu_code FK "시도까지만 고르면 NULL"
+        char adm_code FK "시군구까지만 고르면 NULL"
+        varchar title "최대 100자"
+        text content "에디터 HTML"
+        boolean is_notice "공지"
+        int view_count
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "소프트 삭제"
+    }
+    comments {
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK
+        bigint parent_id FK "대댓글이면 부모 댓글"
+        varchar content "최대 500자"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "소프트 삭제"
     }
 ```
