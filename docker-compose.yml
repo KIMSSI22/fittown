@@ -1,0 +1,27 @@
+# FitTown 로컬 개발용 DB (PostgreSQL 16 + PostGIS 3.4)
+# 실행:   docker compose up -d
+# 중지:   docker compose down
+# 초기화: docker compose down -v   (DB 데이터까지 삭제)
+# 비밀번호는 로컬 개발용이다. 배포 환경에서는 반드시 바꾼다.
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: fittown-db
+    environment:
+      POSTGRES_DB: fittown
+      POSTGRES_USER: fittown
+      POSTGRES_PASSWORD: fittown
+      TZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - fittown-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittown -d fittown"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  fittown-db:
