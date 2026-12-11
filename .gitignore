@@ -41,4 +41,4 @@ Thumbs.db
 desktop.ini
 
 # ===== 데이터 적재용 원본 파일 (용량이 커서 Git에 올리지 않음) =====
-data/raw/
+db/data/
