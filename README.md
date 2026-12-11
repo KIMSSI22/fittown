@@ -6,7 +6,6 @@
 final_project/
     backend/            # Spring Boot 서버
     db/
-        schema.sql      # 테이블 구조(DDL) + 기초 데이터
         loader/         # 지역/인프라 데이터 적재 스크립트
         data/           # 원본 공공데이터 (git 제외)
     docs/               # 기획, 설계 문서
@@ -15,3 +14,4 @@ final_project/
     docker-compose.yml  # 로컬 개발용 DB (PostgreSQL + PostGIS)
     README.md
 ```
+백엔드 구조는 backend/README.md 참고

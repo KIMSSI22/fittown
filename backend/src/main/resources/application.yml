@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/fittown
+    username: fittown
+    password: fittown
+  jpa:
+    hibernate:
+      ddl-auto: validate   # 테이블은 Flyway가 만들고, JPA는 검사만
+    open-in-view: false
+  flyway:
+    enabled: true
+  config:
+    import: optional:application-secret.yml   # API 키 파일 (Git에 올리지 않음)
+  application:
+    name: backend
