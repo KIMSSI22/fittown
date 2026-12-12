@@ -45,6 +45,38 @@ dto/          요청/응답 객체
 - 이미 실행된 파일(`V1__init.sql` 등)은 수정하지 않고, 변경은 새 번호 파일(`V2__...sql`)로 추가한다.
 - JPA는 `ddl-auto: validate`라 테이블을 만들지 않고 검증만 한다.
 
+## 예외 처리
+
+응답 형식은 루트 README의 "API 규칙" 참고. 모든 예외는 `common/exception/GlobalExceptionHandler`가 `{ code, message }`로 바꿔서 내보낸다. 컨트롤러에서 try-catch를 쓰지 않는다.
+
+```java
+throw new BusinessException(ErrorCode.NOT_FOUND);
+throw new BusinessException(ErrorCode.DUPLICATE, "이미 사용 중인 닉네임입니다");
+```
+
+- 새 오류 종류는 `ErrorCode`에 추가한다.
+- 예상하지 못한 예외는 500으로 나가고, 상세 원인은 사용자에게 보내지 않고 서버 로그에만 남긴다.
+- Spring Security에서 막히는 요청(로그인 필요 등)은 이 핸들러를 거치지 않는다. 로그인 기능을 만들 때 `SecurityConfig`에서 같은 형식으로 응답하도록 설정한다.
+
+## AI 모듈
+
+다른 기능은 `AiService` 인터페이스만 주입받아 쓴다.
+
+```java
+private final AiService aiService;
+
+String report = aiService.generateRegionCompareReport(input);
+```
+
+| 메서드 | 입력 | 출력 | 쓰는 곳 |
+|---|---|---|---|
+| `generateRegionCompareReport` | `RegionCompareInput` (두 동의 카테고리별 시설 수, 밀도) | 리포트 문장 | 지역 비교 |
+| `generateLocationCompareReport` | `LocationCompareInput` (두 위치의 500m 내 개수, 도보 거리) | 리포트 문장 | 위치 비교 |
+| `parseConditions` | 자연어 문장 | `Weights` (6개 항목, 1~3) | 자연어 조건 입력 |
+
+- `llm.enabled`가 `false`이거나 없으면 `FakeAiService`(고정 문장 반환)가 쓰인다. 개발 중에는 이 상태로 둔다.
+- `true`로 바꾸면 실제 LLM 구현이 쓰인다. (요금 발생)
+
 ## 설정 파일
 
 - `application.yml`: 공통 설정 (git 포함)
