@@ -1,11 +1,11 @@
 <script setup>
-import KakaoMap from '@/components/map/KakaoMap.vue'
+import InfraMap from '@/components/map/InfraMap.vue'
 </script>
 
 <template>
   <div class="tab-page">
     <aside class="panel"><h2>위치 분석</h2></aside>
-    <section class="map-area"><KakaoMap /></section>
+    <section class="map-area"><InfraMap /></section>   
   </div>
 </template>
 
