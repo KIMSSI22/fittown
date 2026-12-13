@@ -13,3 +13,5 @@ spring:
     import: optional:application-secret.yml   # API 키 파일 (Git에 올리지 않음)
   application:
     name: backend
+tmap:
+  daily-limit: 900
