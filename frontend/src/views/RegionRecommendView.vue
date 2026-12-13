@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import KakaoMap from '@/components/map/KakaoMap.vue'
+import InfraMap from '@/components/map/InfraMap.vue'
 import http from '@/api/http'
 
 // 백엔드 연결 확인용.
@@ -17,7 +17,7 @@ onMounted(async () => {
 <template>
   <div class="tab-page">
     <aside class="panel"><h2>지역 추천</h2></aside>
-    <section class="map-area"><KakaoMap /></section>
+    <section class="map-area"><InfraMap /></section>   
   </div>
 </template>
 
