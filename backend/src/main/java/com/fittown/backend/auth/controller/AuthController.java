@@ -3,6 +3,8 @@ package com.fittown.backend.auth.controller;
 import com.fittown.backend.auth.dto.SignupRequest;
 import com.fittown.backend.auth.dto.SignupResponse;
 import com.fittown.backend.auth.service.AuthService;
+import com.fittown.backend.auth.dto.LoginRequest;
+import com.fittown.backend.auth.dto.LoginResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,5 +26,10 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<SignupResponse> signup(@Valid @RequestBody SignupRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signup(request));
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

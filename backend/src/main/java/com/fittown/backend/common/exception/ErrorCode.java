@@ -7,6 +7,8 @@ public enum ErrorCode {
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력값이 올바르지 않습니다"),
     // 401: 로그인 안 함
     LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다"),
+    // 401: 로그인 실패 (아이디 또는 비밀번호가 틀림). 어느 쪽이 틀렸는지는 알려 주지 않는다
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다"),
     // 403: 로그인은 했지만 권한 없음 (예: 남의 게시글 삭제)
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다"),
     // 404: 대상 없음

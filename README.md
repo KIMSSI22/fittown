@@ -57,6 +57,7 @@ DB(PostGIS)는 `(경도, 위도)`, 카카오 지도는 `LatLng(위도, 경도)` 
 |---|---|---|
 | `INVALID_INPUT` | 400 | 입력값 오류, JSON 형식 오류, 필수 파라미터 누락 |
 | `LOGIN_REQUIRED` | 401 | 로그인 필요 |
+| `LOGIN_FAILED` | 401 | 로그인 실패 (아이디 또는 비밀번호 오류, 탈퇴한 계정) |
 | `FORBIDDEN` | 403 | 권한 없음 (예: 남의 게시글 수정) |
 | `NOT_FOUND` | 404 | 대상 없음, 없는 주소 |
 | `METHOD_NOT_ALLOWED` | 405 | 지원하지 않는 요청 방식 |
