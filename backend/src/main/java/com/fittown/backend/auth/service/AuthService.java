@@ -2,6 +2,7 @@ package com.fittown.backend.auth.service;
 
 import com.fittown.backend.auth.dto.LoginRequest;
 import com.fittown.backend.auth.dto.LoginResponse;
+import com.fittown.backend.auth.dto.LoginResult;
 import com.fittown.backend.auth.dto.SignupRequest;
 import com.fittown.backend.auth.dto.SignupResponse;
 import com.fittown.backend.auth.entity.User;
@@ -20,13 +21,15 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenService refreshTokenService;
     private final String dummyHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtTokenProvider jwtTokenProvider) {
+                       JwtTokenProvider jwtTokenProvider, RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.refreshTokenService = refreshTokenService;
         this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
     }
 
@@ -50,19 +53,19 @@ public class AuthService {
         return new SignupResponse(user.getId(), user.getLoginId(), user.getNickname());
     }
 
-    @Transactional(readOnly = true)
-    public LoginResponse login(LoginRequest req) {
+    @Transactional   // Refresh 토큰을 저장하므로 readOnly 가 아니다
+    public LoginResult login(LoginRequest req) {
         User user = userRepository.findByLoginIdAndDeletedAtIsNull(req.loginId()).orElse(null);
 
-        // 아이디가 없어도 해시 비교를 한 번 수행해서, 응답 시간 차이로 아이디 존재 여부를 알 수 없게 한다
         boolean hasPassword = user != null && user.getPasswordHash() != null;
         boolean matches = passwordEncoder.matches(req.password(), hasPassword ? user.getPasswordHash() : dummyHash);
 
-        // 아이디 없음, 비밀번호 틀림, 탈퇴한 계정 모두 같은 응답
         if (!hasPassword || !matches) {
             throw new BusinessException(ErrorCode.LOGIN_FAILED);
         }
-        return new LoginResponse(jwtTokenProvider.createAccessToken(user), "Bearer",
+
+        LoginResponse body = new LoginResponse(jwtTokenProvider.createAccessToken(user), "Bearer",
                 jwtTokenProvider.accessTokenSeconds());
+        return new LoginResult(body, refreshTokenService.issue(user.getId()));
     }
 }

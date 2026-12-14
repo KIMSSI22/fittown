@@ -1,11 +1,15 @@
 package com.fittown.backend.auth.controller;
 
-import com.fittown.backend.auth.dto.SignupRequest;
-import com.fittown.backend.auth.dto.SignupResponse;
-import com.fittown.backend.auth.service.AuthService;
 import com.fittown.backend.auth.dto.LoginRequest;
 import com.fittown.backend.auth.dto.LoginResponse;
+import com.fittown.backend.auth.dto.LoginResult;
+import com.fittown.backend.auth.dto.SignupRequest;
+import com.fittown.backend.auth.dto.SignupResponse;
+import com.fittown.backend.auth.jwt.RefreshCookieFactory;
+import com.fittown.backend.auth.service.AuthService;
+import com.fittown.backend.auth.service.RefreshTokenService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,9 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final RefreshTokenService refreshTokenService;
+    private final RefreshCookieFactory cookieFactory;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, RefreshTokenService refreshTokenService,
+                          RefreshCookieFactory cookieFactory) {
         this.authService = authService;
+        this.refreshTokenService = refreshTokenService;
+        this.cookieFactory = cookieFactory;
     }
 
     @PostMapping("/signup")
@@ -29,7 +38,11 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        LoginResult result = authService.login(request);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        cookieFactory.create(result.refreshToken(), refreshTokenService.lifetime()).toString())
+                .body(result.body());
     }
 }
