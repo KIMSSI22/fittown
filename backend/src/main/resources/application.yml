@@ -17,3 +17,5 @@ tmap:
   daily-limit: 900
 jwt:
   access-token-minutes: 30
+  refresh-token-days: 14
+  cookie-secure: false      # 배포(HTTPS) 환경에서는 true
