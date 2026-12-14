@@ -15,3 +15,5 @@ spring:
     name: backend
 tmap:
   daily-limit: 900
+jwt:
+  access-token-minutes: 30
