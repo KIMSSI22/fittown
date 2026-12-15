@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
 import AnalysisResult from '@/components/location/AnalysisResult.vue'
+import PlaceSearch from '@/components/location/PlaceSearch.vue'
 import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 
@@ -14,7 +15,10 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
 <template>
   <div class="tab-page">
     <aside class="panel">
-      <h2>위치 분석</h2>
+      <h2>어디 인프라를 계산할까요?</h2>
+      <PlaceSearch :map="map" />
+
+      <h3>검색한 위치의 인프라 정보</h3>
       <p v-if="!point">지도에서 분석할 위치를 눌러 주세요</p>
       <p v-else-if="loading">분석 중...</p>
       <p v-else-if="error">{{ error }}</p>
