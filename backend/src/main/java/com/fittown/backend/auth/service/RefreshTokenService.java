@@ -67,6 +67,12 @@ public class RefreshTokenService {
         repository.deleteByHash(hash(raw));
     }
 
+    /** 회원의 Refresh 토큰을 전부 폐기한다. (비밀번호 변경, 탈퇴) */
+    @Transactional
+    public void revokeAll(Long userId) {
+        repository.deleteByUserId(userId);
+    }
+
     public Duration lifetime() {
         return Duration.ofDays(refreshTokenDays);
     }
