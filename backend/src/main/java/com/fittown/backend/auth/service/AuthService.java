@@ -68,4 +68,16 @@ public class AuthService {
                 jwtTokenProvider.accessTokenSeconds());
         return new LoginResult(body, refreshTokenService.issue(user.getId()));
     }
+
+    @Transactional
+    public LoginResult refresh(String rawRefreshToken) {
+        Long userId = refreshTokenService.consume(rawRefreshToken);
+        User user = userRepository.findById(userId)
+                .filter(u -> u.getDeletedAt() == null)           // 탈퇴한 회원은 갱신 불가
+                .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_REQUIRED));
+
+        LoginResponse body = new LoginResponse(jwtTokenProvider.createAccessToken(user), "Bearer",
+                jwtTokenProvider.accessTokenSeconds());
+        return new LoginResult(body, refreshTokenService.issue(userId));
+    }
 }
