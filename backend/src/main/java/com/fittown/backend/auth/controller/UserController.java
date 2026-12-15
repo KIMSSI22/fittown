@@ -6,6 +6,7 @@ import com.fittown.backend.auth.dto.UpdateMeResult;
 import com.fittown.backend.auth.jwt.RefreshCookieFactory;
 import com.fittown.backend.auth.service.RefreshTokenService;
 import com.fittown.backend.auth.service.UserService;
+import com.fittown.backend.auth.dto.WithdrawRequest;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 @RestController
 @RequestMapping("/api/users")
@@ -49,5 +51,14 @@ public class UserController {
                     cookieFactory.create(result.refreshToken(), refreshTokenService.lifetime()).toString());
         }
         return response.body(result.body());
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> withdraw(@AuthenticationPrincipal Jwt jwt,
+                                         @Valid @RequestBody WithdrawRequest request) {
+        userService.withdraw(Long.valueOf(jwt.getSubject()), request);
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookieFactory.expire().toString())   // 브라우저의 Refresh 쿠키도 지운다
+                .build();
     }
 }

@@ -64,4 +64,11 @@ public class User {
     public void changePasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }
+
+    /** 탈퇴 처리. 로그인에 필요한 정보와 개인정보를 지우고 삭제 시각을 기록한다. */
+    public void withdraw() {
+        this.deletedAt = OffsetDateTime.now();
+        this.email = null;
+        this.passwordHash = null;
+    }
 }
