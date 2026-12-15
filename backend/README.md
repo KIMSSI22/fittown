@@ -8,7 +8,11 @@ FitTown API 서버 (Spring Boot 4.2.0, Java 17, Maven)
 ./mvnw spring-boot:run
 ```
 
-- 사전 조건: DB 실행(`docker compose up -d`), `application-secret.yml` 준비 (`application-secret.yml.example` 참고)
+- 사전 조건
+  1. DB 실행: `docker compose up -d`
+  2. `src/main/resources/application-secret.yml.example`을 복사해 `application-secret.yml`을 만들고 값을 채운다. (git에 올라가지 않음)
+     - `jwt.secret`: 32자 이상 무작위 문자열. **필수이며, 없으면 앱이 기동하지 않는다.**
+       생성: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
 - 상태 확인: http://localhost:8080/api/health
 - API 문서: http://localhost:8080/swagger-ui.html
 
