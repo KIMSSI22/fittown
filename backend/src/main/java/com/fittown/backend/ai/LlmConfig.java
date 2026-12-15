@@ -22,7 +22,7 @@ public class LlmConfig {
             @Value("${llm.base-url}") String baseUrl,
             @Value("${llm.timeout-seconds:60}") long timeoutSeconds) {
         return AnthropicOkHttpClient.builder()
-                .apiKey(apiKey)
+                .putHeader("x-api-key", apiKey) // GMS는 x-api-key 헤더만 받는다 (.apiKey()는 Authorization: Bearer로 보내서 401)
                 .baseUrl(baseUrl)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
                 .maxRetries(1) // 실패 시 1번만 다시 시도 (화면이 너무 오래 기다리지 않게)
