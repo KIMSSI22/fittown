@@ -1,11 +1,25 @@
 <script setup>
+import { shallowRef } from 'vue'
+import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
+import { useWeightsStore } from '@/stores/weights'
+import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
+
+const map = shallowRef(null)
+const { weights } = storeToRefs(useWeightsStore())
+const { point, result, loading, error } = useLocationAnalysis(map, weights)
 </script>
 
 <template>
   <div class="tab-page">
-    <aside class="panel"><h2>위치 분석</h2></aside>
-    <section class="map-area"><InfraMap /></section>   
+    <aside class="panel">
+      <h2>위치 분석</h2>
+      <p v-if="!point">지도에서 분석할 위치를 눌러 주세요</p>
+      <p v-else-if="loading">분석 중...</p>
+      <p v-else-if="error">{{ error }}</p>
+      <pre v-else-if="result">{{ result }}</pre>
+    </aside>
+    <section class="map-area"><InfraMap @ready="map = $event" /></section>
   </div>
 </template>
 
