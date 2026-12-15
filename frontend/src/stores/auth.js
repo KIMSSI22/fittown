@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 
 import * as authApi from '@/api/auth'
 import { refreshAccessToken } from '@/api/http'
+import * as usersApi from '@/api/users'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null) // /users/me 응답. 로그아웃 상태면 null
@@ -42,10 +43,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateProfile(payload) {
+    user.value = await usersApi.updateMe(payload) // 서버가 돌려준 최신 정보로 교체
+  }
+
   // 재발급까지 실패했을 때 http.js 가 호출한다.
   function clear() {
     user.value = null
   }
 
-  return { user, ready, isLoggedIn, init, login, logout, clear }
+  return { user, ready, isLoggedIn, init, login, logout, updateProfile, clear }
 })
