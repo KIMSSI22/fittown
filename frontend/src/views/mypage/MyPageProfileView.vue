@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import WithdrawModal from '@/components/mypage/WithdrawModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 
@@ -21,6 +22,7 @@ const form = reactive({
 const errors = reactive({ nickname: '', currentPassword: '', newPassword: '', newPasswordConfirm: '' })
 const serverError = ref('')
 const loading = ref(false)
+const showWithdraw = ref(false)
 
 // 백엔드 UpdateMeRequest 규칙과 맞춘 값이다. (가입 화면과 같다)
 const PASSWORD_RE = /^[\x21-\x7E]{8,50}$/
@@ -83,14 +85,24 @@ async function onLogout() {
   toast.show('로그아웃되었습니다')
   router.push('/')
 }
+
+async function onWithdrawDone() {
+  showWithdraw.value = false
+  toast.show('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.')
+  try {
+    await router.push('/')
+  } finally {
+    auth.clear() // 마이페이지가 닫힌 뒤에 로그인 상태를 지운다
+  }
+}
 </script>
 
 <template>
-  <div>
+  <div v-if="auth.user">
     <h3 class="heading">회원정보 수정</h3>
 
     <p v-if="!auth.user.hasPassword" class="notice">
-      소셜 로그인 계정은 아직 회원정보를 수정할 수 없습니다.
+      소셜 로그인 계정은 아직 회원정보를 수정하거나 탈퇴할 수 없습니다.
     </p>
 
     <form class="form" novalidate @submit.prevent="onSubmit">
@@ -157,12 +169,22 @@ async function onLogout() {
       <p v-if="serverError" class="error" role="alert">{{ serverError }}</p>
 
       <div class="actions">
+        <button
+          type="button"
+          class="withdraw"
+          :disabled="!auth.user.hasPassword"
+          @click="showWithdraw = true"
+        >
+          회원탈퇴
+        </button>
         <button type="button" class="logout" @click="onLogout">로그아웃</button>
         <button type="submit" class="save" :disabled="!auth.user.hasPassword || loading">
           {{ loading ? '저장 중...' : '저장' }}
         </button>
       </div>
     </form>
+
+    <WithdrawModal v-if="showWithdraw" @close="showWithdraw = false" @done="onWithdrawDone" />
   </div>
 </template>
 
@@ -224,15 +246,24 @@ input[readonly] {
 }
 .actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 12px;
   margin-top: 32px;
 }
+.withdraw,
 .logout,
 .save {
   padding: 6px 16px;
   border-radius: 4px;
   cursor: pointer;
+}
+.withdraw {
+  margin-right: auto;
+  padding-left: 0;
+  border: 0;
+  background: none;
+  color: #dc2626;
 }
 .logout {
   border: 1px solid #9ca3af;
@@ -243,6 +274,7 @@ input[readonly] {
   background: #4f46e5;
   color: #fff;
 }
+.withdraw:disabled,
 .save:disabled {
   opacity: 0.6;
   cursor: default;
