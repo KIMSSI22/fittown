@@ -58,6 +58,15 @@ public class RefreshTokenService {
         return token.getUserId();
     }
 
+    /** 로그아웃: 해당 토큰이 있으면 삭제한다. 없거나 이미 삭제됐어도 에러가 아니다. */
+    @Transactional
+    public void revoke(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        repository.deleteByHash(hash(raw));
+    }
+
     public Duration lifetime() {
         return Duration.ofDays(refreshTokenDays);
     }

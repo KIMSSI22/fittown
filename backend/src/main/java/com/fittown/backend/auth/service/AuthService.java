@@ -80,4 +80,8 @@ public class AuthService {
                 jwtTokenProvider.accessTokenSeconds());
         return new LoginResult(body, refreshTokenService.issue(userId));
     }
+
+    public void logout(String rawRefreshToken) {
+        refreshTokenService.revoke(rawRefreshToken);
+    }
 }
