@@ -2,6 +2,7 @@
 import { shallowRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
+import AnalysisResult from '@/components/location/AnalysisResult.vue'
 import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 
@@ -17,7 +18,7 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
       <p v-if="!point">지도에서 분석할 위치를 눌러 주세요</p>
       <p v-else-if="loading">분석 중...</p>
       <p v-else-if="error">{{ error }}</p>
-      <pre v-else-if="result">{{ result }}</pre>
+      <AnalysisResult v-else-if="result" :result="result" />
     </aside>
     <section class="map-area"><InfraMap @ready="map = $event" /></section>
   </div>
