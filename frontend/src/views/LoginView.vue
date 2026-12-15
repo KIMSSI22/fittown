@@ -80,6 +80,7 @@ async function onSubmit() {
       <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
       <button type="submit" :disabled="loading">{{ loading ? '로그인 중...' : '로그인' }}</button>
+      <RouterLink to="/signup" class="link">회원가입하기</RouterLink>
     </form>
   </div>
 </template>
@@ -136,5 +137,10 @@ button {
 button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.link {
+  text-align: center;
+  font-size: 13px;
+  color: #4f46e5;
 }
 </style>
