@@ -1,11 +1,13 @@
 <script setup>
 import AppSidebar from '@/components/layout/AppSidebar.vue'
+import ToastMessage from '@/components/common/ToastMessage.vue'
 </script>
 
 <template>
   <div class="app">
     <AppSidebar />
     <main class="content"><RouterView /></main>
+    <ToastMessage />
   </div>
 </template>
 
@@ -23,5 +25,6 @@ body,
 .content {
   flex: 1;
   min-width: 0;
+  overflow-y: auto; /* 내용이 길면 이 영역만 스크롤. 사이드바는 화면에 고정된다 */
 }
 </style>
