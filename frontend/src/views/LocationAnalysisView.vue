@@ -5,6 +5,7 @@ import InfraMap from '@/components/map/InfraMap.vue'
 import AnalysisResult from '@/components/location/AnalysisResult.vue'
 import PlaceSearch from '@/components/location/PlaceSearch.vue'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
+import MapPageLayout from '@/components/layout/MapPageLayout.vue'
 import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 
@@ -14,8 +15,8 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
 </script>
 
 <template>
-  <div class="tab-page">
-    <aside class="panel">
+  <MapPageLayout>
+    <template #panel>
       <h2>어디 인프라를 계산할까요?</h2>
       <PlaceSearch :map="map" />
 
@@ -29,25 +30,13 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
         <summary>중요도 설정</summary>
         <WeightsInput v-model="weights" />
       </details>
-    </aside>
-    <section class="map-area"><InfraMap @ready="map = $event" /></section>
-  </div>
+    </template>
+
+    <InfraMap @ready="map = $event" />
+  </MapPageLayout>
 </template>
 
 <style scoped>
-.tab-page {
-  display: flex;
-  height: 100%;
-}
-.panel {
-  width: 360px;
-  padding: 16px;
-  border-right: 1px solid #e5e7eb;
-  overflow-y: auto;
-}
-.map-area {
-  flex: 1;
-}
 .weights {
   margin-top: 16px;
   padding-top: 12px;
