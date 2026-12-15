@@ -1,11 +1,15 @@
 <script setup>
+import { useRoute } from 'vue-router'
+
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import ToastMessage from '@/components/common/ToastMessage.vue'
+
+const route = useRoute()
 </script>
 
 <template>
   <div class="app">
-    <AppSidebar />
+    <AppSidebar v-if="!route.meta.hideAppSidebar" />
     <main class="content"><RouterView /></main>
     <ToastMessage />
   </div>
