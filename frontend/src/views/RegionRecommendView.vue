@@ -1,17 +1,23 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import InfraMap from '@/components/map/InfraMap.vue'
 import MapPageLayout from '@/components/layout/MapPageLayout.vue'
 import RegionSearchForm from '@/components/region/RegionSearchForm.vue'
 import RegionResultList from '@/components/region/RegionResultList.vue'
 import { recommendRegions } from '@/api/regions'
+import { useRegionLayer } from '@/composables/useRegionLayer'
 
 const mode = ref('form') // 'form'(조건 설정) | 'result'(추천 결과)
-const results = ref([])
+const map = shallowRef(null)
+const results = shallowRef([]) // 경계 좌표가 커서 깊은 반응형으로 만들지 않는다
 const selectedAdmCode = ref(null)
 const loading = ref(false)
 const error = ref(null)
 let requestSeq = 0 // 연달아 눌렀을 때 늦게 도착한 옛 응답을 버리기 위한 번호
+
+useRegionLayer(map, results, selectedAdmCode, (admCode) => {
+  selectedAdmCode.value = admCode
+})
 
 async function onSubmit(params) {
   const seq = ++requestSeq
@@ -50,6 +56,6 @@ function backToForm() {
         @back="backToForm"
       />
     </template>
-    <InfraMap />
+    <InfraMap @ready="map = $event" />
   </MapPageLayout>
 </template>
