@@ -4,6 +4,8 @@ import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
 import AnalysisResult from '@/components/location/AnalysisResult.vue'
 import PlaceSearch from '@/components/location/PlaceSearch.vue'
+import SaveLocationForm from '@/components/location/SaveLocationForm.vue'
+import SavedLocationList from '@/components/location/SavedLocationList.vue'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
 import MapPageLayout from '@/components/layout/MapPageLayout.vue'
 import { useWeightsStore } from '@/stores/weights'
@@ -11,7 +13,7 @@ import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 
 const map = shallowRef(null)
 const { weights } = storeToRefs(useWeightsStore())
-const { point, result, loading, error } = useLocationAnalysis(map, weights)
+const { point, result, loading, error, showPoint } = useLocationAnalysis(map, weights)
 </script>
 
 <template>
@@ -25,6 +27,7 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
       <p v-else-if="loading">분석 중...</p>
       <p v-else-if="error">{{ error }}</p>
       <AnalysisResult v-else-if="result" :result="result" />
+      <SaveLocationForm v-if="result && !loading" :point="point" />
 
       <details class="weights">
         <summary>중요도 설정</summary>
@@ -33,6 +36,7 @@ const { point, result, loading, error } = useLocationAnalysis(map, weights)
     </template>
 
     <InfraMap @ready="map = $event" />
+    <SavedLocationList @select="(item) => showPoint(item.lat, item.lng)" />
   </MapPageLayout>
 </template>
 
