@@ -13,6 +13,7 @@ import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.StructuredOutputConfig;
 import com.fittown.backend.ai.dto.ConditionWeights;
 import com.fittown.backend.ai.dto.LocationCompareInput;
+import com.fittown.backend.ai.dto.LocationCompareReport;
 import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.common.exception.BusinessException;
@@ -88,7 +89,7 @@ public class ClaudeAiService implements AiService {
     }
 
     @Override
-    public String generateLocationCompareReport(LocationCompareInput input) {
+    public LocationCompareReport generateLocationCompareReport(LocationCompareInput input) {
         throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 위치 비교 리포트는 준비 중입니다");
     }
 
