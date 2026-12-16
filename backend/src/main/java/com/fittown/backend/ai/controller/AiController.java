@@ -8,9 +8,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
 @RequestMapping("/api/ai")
+@SecurityRequirement(name = "bearerAuth") // Swagger에서 Authorize한 토큰을 이 API에 붙인다
 public class AiController {
 
     private final AiService aiService;
