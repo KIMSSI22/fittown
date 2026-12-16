@@ -19,7 +19,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())    // 세션이 아닌 토큰 방식이고, Refresh 쿠키는 SameSite=Lax 로 보호한다
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/users/**").authenticated()   // 로그인 필수. 다른 기능이 필요하면 여기에 추가
+                .requestMatchers("/api/users/**", "/api/ai/**").authenticated()   // 로그인 필수. AI는 크레딧 보호를 위해 로그인 사용자만 
                 .anyRequest().permitAll())                          // 나머지는 기존처럼 열어 둠
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

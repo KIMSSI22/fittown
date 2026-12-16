@@ -19,3 +19,7 @@ jwt:
   access-token-minutes: 30
   refresh-token-days: 14
   cookie-secure: false      # 배포(HTTPS) 환경에서는 true
+llm:
+  base-url: https://gms.ssafy.io/gmsapi/api.anthropic.com
+  model: claude-haiku-5-5   # 개발용. 발표 전에 리포트 품질을 비교해서 정하기
+  timeout-seconds: 60
