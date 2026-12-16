@@ -38,6 +38,13 @@ export function useLocationAnalysis(map, weights) {
     analyze()
   }
 
+  // 저장된 위치를 눌렀을 때: 지도를 그곳으로 옮기고 핀을 찍어 분석한다
+  function showPoint(lat, lng) {
+    if (!map.value) return
+    map.value.setCenter(new window.kakao.maps.LatLng(lat, lng))
+    placePin(lat, lng)
+  }
+
   // 지도가 준비되면 클릭 이벤트 연결
   watch(map, (m) => {
     if (!m) return
@@ -55,5 +62,5 @@ export function useLocationAnalysis(map, weights) {
     marker.value?.setMap(null)
   })
 
-  return { point, result, loading, error }
+    return { point, result, loading, error, showPoint }
 }
