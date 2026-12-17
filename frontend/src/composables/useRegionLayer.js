@@ -45,11 +45,16 @@ function bubbleContent(region, { onClose, action, onSave }) {
 
   const title = document.createElement('strong')
   title.textContent = `${region.sigunguName} ${region.dongName}`
-  const score = document.createElement('div')
-  score.style.cssText = 'font-size:18px;font-weight:700;color:#4f46e5'
-  score.textContent = `${region.score}점`
+  box.append(close, title)
 
-  box.append(close, title, score)
+  // 저장된 지역에서 불러온 동은 점수가 없다 (점수는 가중치에 따라 달라지는 값이라 저장하지 않는다)
+  if (region.score != null) {
+    const score = document.createElement('div')
+    score.style.cssText = 'font-size:18px;font-weight:700;color:#4f46e5'
+    score.textContent = `${region.score}점`
+    box.append(score)
+  }
+
   for (const [key, label] of COUNT_ROWS) {
     const row = document.createElement('div')
     row.textContent = `${label}: ${region.facilityCounts[key]}개`
@@ -88,12 +93,15 @@ function toPaths(boundary) {
  * @param {import('vue').Ref<string|null>} selectedRef 선택된 동의 admCode
  * @param {(admCode: string|null) => void} onSelect 폴리곤을 누르거나 말풍선을 닫을 때 호출
  * @param {{
+ *   extraRef?: import('vue').Ref<object|null>,
  *   saveAction?: (region: object) => { visible: boolean, label?: string, disabled?: boolean, saved?: boolean, title?: string },
  *   onToggleSave?: (region: object) => void,
- * }} [options] 말풍선의 저장 버튼. saveAction 안에서 읽는 반응형 값이 바뀌면 버튼만 다시 그린다.
+ * }} [options]
+ *   extraRef: 추천 결과에 없는 지역 하나를 같이 그린다 (저장된 지역을 눌렀을 때). 점수가 없어도 된다.
+ *   saveAction: 말풍선의 저장 버튼. 안에서 읽는 반응형 값이 바뀌면 버튼만 다시 그린다.
  */
 export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect, options = {}) {
-  const { saveAction, onToggleSave } = options
+  const { extraRef, saveAction, onToggleSave } = options
 
   let entries = new Map() // admCode → { region, polygons: [] }
   let overlay = null
@@ -109,13 +117,25 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect, option
     closeOverlay()
   }
 
-  function draw(map, regions) {
+  // 추천 결과 + (결과에 없는) 추가 지역 하나
+  function allRegions() {
+    const regions = resultsRef.value
+    const extra = extraRef?.value
+    if (!extra || regions.some((r) => r.admCode === extra.admCode)) return regions
+    return [...regions, extra]
+  }
+
+  // fitRegions: 이 지역들이 한 화면에 들어오도록 지도를 맞춘다 (비어 있으면 지도를 움직이지 않는다)
+  function draw(map, regions, fitRegions) {
     const kakao = window.kakao
     const bounds = new kakao.maps.LatLngBounds()
+    const fitCodes = new Set(fitRegions.map((r) => r.admCode))
 
     for (const region of regions) {
       const polygons = toPaths(region.boundary).map((path) => {
-        path.forEach((ring) => ring.forEach((point) => bounds.extend(point)))
+        if (fitCodes.has(region.admCode)) {
+          path.forEach((ring) => ring.forEach((point) => bounds.extend(point)))
+        }
         const polygon = new kakao.maps.Polygon({ map, path, ...NORMAL_STYLE })
         kakao.maps.event.addListener(polygon, 'click', () => onSelect(region.admCode))
         return polygon
@@ -123,7 +143,7 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect, option
       entries.set(region.admCode, { region, polygons })
     }
     // 위쪽은 인프라 필터 바에 가리지 않도록 여백을 더 둔다
-    map.setBounds(bounds, 70, 40, 40, 40)
+    if (fitCodes.size > 0) map.setBounds(bounds, 70, 40, 40, 40)
   }
 
   // 말풍선을 (다시) 그린다. pan 이 true 일 때만 지도를 그 동으로 옮긴다.
@@ -160,17 +180,23 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect, option
     showBubble(admCode, { pan: true })
   }
 
-  // 지도나 결과가 바뀌면 처음부터 다시 그린다
-  watch(
-    [mapRef, resultsRef],
-    ([map, regions]) => {
-      clear()
-      if (!map || regions.length === 0) return
-      draw(map, regions)
-      applySelection(selectedRef.value)
-    },
-    { immediate: true },
-  )
+  // 전부 지우고 다시 그린다
+  function rebuild(fitRegions) {
+    clear()
+    const map = mapRef.value
+    if (!map) return
+    const regions = allRegions()
+    if (regions.length === 0) return
+    draw(map, regions, fitRegions)
+    applySelection(selectedRef.value)
+  }
+
+  // 지도나 결과가 바뀌면: 추천 결과 전체가 보이게 맞춘다
+  watch([mapRef, resultsRef], () => rebuild(resultsRef.value), { immediate: true })
+  // 추가 지역이 바뀌면: 지도 배율은 그대로 두고 다시 그리기만 한다 (이동은 applySelection 의 panTo 가 한다)
+  if (extraRef) {
+    watch(extraRef, () => rebuild([]))
+  }
   // 선택만 바뀌면 강조와 말풍선만 바꾼다
   watch(selectedRef, applySelection)
 
