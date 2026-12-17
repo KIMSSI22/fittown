@@ -1,53 +1,14 @@
 <script setup>
 import { computed } from 'vue'
+import { analysisRows, levelOf } from '@/utils/analysisRows'
 
 const props = defineProps({
   result: { type: Object, required: true },
 })
 
-const GRADE_LABEL = { HIGH: '상', MID: '중', LOW: '하' }
-
-// 점수 → 색 (UI 시안: 초록 좋음, 노랑 보통, 빨강 나쁨)
-function levelOf(score) {
-  if (score >= 80) return 'good'
-  if (score >= 50) return 'mid'
-  return 'bad'
-}
-
-// UI 시안 순서: 편의점, 정류장, 병원, 안전수준, 공원, 음식점
-const rows = computed(() => {
-  const byCode = Object.fromEntries(props.result.categories.map((c) => [c.categoryCode, c]))
-
-  const distanceRow = (code) => {
-    const c = byCode[code]
-    if (!c) return null
-    return {
-      key: code,
-      label: c.categoryName,
-      value: c.overTwoKm ? '2km 이상' : `${c.distanceM.toLocaleString()}m`,
-      note: c.distanceType === 'STRAIGHT' ? '직선' : '',
-      level: levelOf(c.score),
-    }
-  }
-
-  const s = props.result.safety
-  const safetyRow = {
-    key: 'SAFETY',
-    label: '안전수준',
-    value: GRADE_LABEL[s.grade],
-    note: `CCTV ${s.cctvCountWithin500m}대`,
-    level: levelOf(s.score),
-  }
-
-  return [
-    distanceRow('CONVENIENCE'),
-    distanceRow('BUS_STOP'),
-    distanceRow('HOSPITAL'),
-    safetyRow,
-    distanceRow('PARK'),
-    distanceRow('RESTAURANT'),
-  ].filter(Boolean)
-})
+const rows = computed(() =>
+  analysisRows(props.result).map((r) => ({ ...r, level: levelOf(r.score) })),
+)
 </script>
 
 <template>
