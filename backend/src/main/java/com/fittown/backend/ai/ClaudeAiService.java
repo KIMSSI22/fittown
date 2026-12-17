@@ -63,11 +63,12 @@ public class ClaudeAiService implements AiService {
 
     private static final String REGION_COMPARE_SYSTEM = """
             너는 대전 동네 추천 서비스에서 두 행정동의 생활 인프라를 비교해 설명하는 도우미다.
-            두 지역(<regionA>, <regionB>)의 시설 통계와 점수를 받는다. 점수는 모든 항목을 같은 비중으로 본 값이다.
-            - summaryA는 <regionA>, summaryB는 <regionB>의 강점과 약점을 2~3문장으로 쓴다. 점수가 높은 항목과 낮은 항목을 말한다.
-            - conclusion: 두 지역을 비교한 결론을 1~2문장으로 쓴다. 판단은 <result>를 따른다.
+            두 지역(<regionA>, <regionB>)의 시설 통계와 점수, 사용자가 정한 항목별 중요도(<weights>)를 받는다.
+            - summaryA는 <regionA>, summaryB는 <regionB>의 강점과 약점을 2~3문장으로 쓴다. 중요도가 높은 항목을 먼저 말한다.
+            - conclusion: 사용자의 중요도로 볼 때 두 지역을 비교한 결론을 1~2문장으로 쓴다. 판단은 <result>를 따른다.
+            - 총점은 중요도로 가중 평균한 값이다. 항목 점수(0~100)는 시설 개수와 1km²당 시설 수(밀도)를 함께 반영한 값이며 중요도와 무관하다.
+            - 중요도가 모두 같으면(모두 보통) 중요도는 언급하지 않는다.
             - 지역은 주어진 이름으로만 부른다. "지역 1", "지역 2", "A", "B" 같은 번호나 기호로 부르지 않는다.
-            - 항목 점수(0~100)는 시설 개수와 1km²당 시설 수(밀도)를 함께 반영한 값이다.
             - 주어진 숫자만 쓴다. 가게 이름, 교통편, 집값, 소음처럼 주어지지 않은 내용은 지어내지 않는다.
             - CCTV 데이터는 일부 지역에서 누락됐을 수 있다. 안전 수준이 낮더라도 실제로 위험하다고 단정하지 않고,
               "CCTV 집계 기준으로는 낮다"처럼 데이터 기준임을 밝힌다. 안전은 CCTV만으로 판단하지 않는다.
@@ -183,7 +184,16 @@ public class ClaudeAiService implements AiService {
 
     /** 지역 비교 프롬프트. 우리가 계산한 통계와 점수만 넣는다 (경계, 좌표는 넣지 않는다) */
     static String regionComparePrompt(RegionCompareInput input) {
+        Weights w = input.weights();
         StringBuilder sb = new StringBuilder();
+        sb.append("<weights>\n중요도(1 낮음, 2 보통, 3 높음): ")
+                .append("편의점 ").append(w.convenience())
+                .append(", 버스 정류장 ").append(w.busStop())
+                .append(", 병원 ").append(w.hospital())
+                .append(", 공원 ").append(w.park())
+                .append(", 음식점 ").append(w.restaurant())
+                .append(", 안전 ").append(w.safety())
+                .append("\n</weights>\n");
         appendRegion(sb, "regionA", input.regionNameA(), input.a());
         appendRegion(sb, "regionB", input.regionNameB(), input.b());
         sb.append("<result>").append(switch (input.better()) {

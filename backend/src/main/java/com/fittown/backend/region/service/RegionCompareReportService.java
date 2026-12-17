@@ -3,6 +3,7 @@ package com.fittown.backend.region.service;
 import com.fittown.backend.ai.AiService;
 import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.RegionCompareReport;
+import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.region.dto.RegionCompareResponse.CategoryResult;
 import com.fittown.backend.region.dto.RegionCompareResponse.Item;
 import com.fittown.backend.region.dto.RegionCompareResponse.Safety;
@@ -38,12 +39,15 @@ public class RegionCompareReportService {
     }
 
     /** a, b 는 사용자가 고른 순서. 돌려주는 summaryA 는 a, summaryB 는 b 의 설명이다 */
-    public RegionCompareReport get(Item a, Item b) {
+    public RegionCompareReport get(Item a, Item b, Weights weights) {
         boolean swapped = a.admCode().compareTo(b.admCode()) > 0;
         Item first = swapped ? b : a;
         Item second = swapped ? a : b;
 
-        Optional<Integer> version = cacheRepository.currentVersion();
+        // 캐시는 기본 중요도일 때만 쓴다. 중요도가 바뀌면 설명도 달라지므로 매번 AI를 부른다
+        Optional<Integer> version = RegionCompareCalculator.isDefault(weights)
+                ? cacheRepository.currentVersion()
+                : Optional.empty();
         if (version.isPresent()) {
             RegionCompareReport cached = readCache(first.admCode(), second.admCode(), version.get());
             if (cached != null) {
@@ -51,7 +55,7 @@ public class RegionCompareReportService {
             }
         }
 
-        RegionCompareReport report = aiService.generateRegionCompareReport(toInput(first, second));
+        RegionCompareReport report = aiService.generateRegionCompareReport(toInput(first, second, weights));
         version.ifPresent(v -> writeCache(first.admCode(), second.admCode(), v, report));
         return orient(report, swapped);
     }
@@ -80,8 +84,9 @@ public class RegionCompareReportService {
                 : report;
     }
 
-    private static RegionCompareInput toInput(Item first, Item second) {
+    private static RegionCompareInput toInput(Item first, Item second, Weights weights) {
         return new RegionCompareInput(
+                weights,
                 fullName(first), side(first),
                 fullName(second), side(second),
                 RegionCompareInput.Better.valueOf(

@@ -47,7 +47,7 @@ public class RegionCompareService {
         Item b = item(codeB, weights);
         return new RegionCompareResponse(
                 RegionCompareCalculator.better(a.totalScore(), b.totalScore()), a, b,
-                reportService.get(a, b));
+                reportService.get(a, b, weights));
     }
 
     private Item item(String admCode, Weights weights) {

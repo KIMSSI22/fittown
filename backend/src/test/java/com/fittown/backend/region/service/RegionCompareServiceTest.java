@@ -2,13 +2,15 @@ package com.fittown.backend.region.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
 
+import com.fittown.backend.ai.dto.RegionCompareReport;
+import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.region.dto.RegionCompareRequest;
 import com.fittown.backend.region.dto.RegionCompareResponse;
@@ -19,8 +21,6 @@ import com.fittown.backend.region.repository.SavedRegionRepository;
 import com.fittown.backend.region.scoring.CategoryStat;
 import com.fittown.backend.region.scoring.RegionScorer;
 import com.fittown.backend.region.scoring.ScoreCategory;
-import com.fittown.backend.ai.dto.RegionCompareReport;
-import com.fittown.backend.ai.dto.Weights;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +58,12 @@ class RegionCompareServiceTest {
     }
 
     @Test
+    void 중요도가_범위를_벗어나면_오류() {
+        assertThrows(BusinessException.class,
+                () -> service.compare(1L, new RegionCompareRequest(A, B, new Weights(4, 2, 2, 2, 2, 2))));
+    }
+
+    @Test
     void 저장하지_않은_지역이면_오류이고_통계는_조회하지_않는다() {
         when(savedRepository.exists(1L, A)).thenReturn(true);
         when(savedRepository.exists(1L, B)).thenReturn(false);
@@ -65,11 +71,11 @@ class RegionCompareServiceTest {
         assertThrows(BusinessException.class,
                 () -> service.compare(1L, new RegionCompareRequest(A, B, null)));
         verify(compareRepository, never()).findStats(anyString());
-        verify(reportService, never()).get(any(), any());
+        verify(reportService, never()).get(any(), any(), any());
     }
 
     @Test
-    void 비교_결과에_이름_점수_더나은쪽이_담긴다() {
+    void 비교_결과에_이름_점수_더나은쪽_리포트가_담긴다() {
         when(savedRepository.exists(1L, A)).thenReturn(true);
         when(savedRepository.exists(1L, B)).thenReturn(true);
         when(compareRepository.findName(A)).thenReturn(Optional.of(new RegionName("대전", "서구", "탄방동")));
@@ -77,7 +83,7 @@ class RegionCompareServiceTest {
         when(compareRepository.findStats(A))
                 .thenReturn(Map.of(ScoreCategory.CONVENIENCE, new CategoryStat(35, 22)));
         when(compareRepository.findStats(B)).thenReturn(Map.of());
-        when(reportService.get(any(), any()))
+        when(reportService.get(any(), any(), any()))
                 .thenReturn(new RegionCompareReport("가", "나", "다"));
 
         RegionCompareResponse result = service.compare(1L, new RegionCompareRequest(A, B, null));
@@ -91,12 +97,6 @@ class RegionCompareServiceTest {
     }
 
     @Test
-    void 중요도가_범위를_벗어나면_오류() {
-        assertThrows(BusinessException.class,
-                () -> service.compare(1L, new RegionCompareRequest(A, B, new Weights(4, 2, 2, 2, 2, 2))));
-    }
-
-    @Test
     void 중요도를_보내면_총점에_반영되어_더_나은_쪽이_바뀐다() {
         when(savedRepository.exists(1L, A)).thenReturn(true);
         when(savedRepository.exists(1L, B)).thenReturn(true);
@@ -107,7 +107,8 @@ class RegionCompareServiceTest {
                 .thenReturn(Map.of(ScoreCategory.CONVENIENCE, new CategoryStat(35, 22)));
         when(compareRepository.findStats(B))
                 .thenReturn(Map.of(ScoreCategory.PARK, new CategoryStat(12, 5)));
-        when(reportService.get(any(), any())).thenReturn(new RegionCompareReport("가", "나", "다"));
+        when(reportService.get(any(), any(), any()))
+                .thenReturn(new RegionCompareReport("가", "나", "다"));
 
         // 기본 중요도면 동점
         assertEquals(Better.TIE, service.compare(1L, new RegionCompareRequest(A, B, null)).better());
