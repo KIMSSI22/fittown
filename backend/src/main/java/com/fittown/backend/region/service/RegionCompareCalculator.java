@@ -21,8 +21,12 @@ public class RegionCompareCalculator {
     static final int GRADE_HIGH_MIN = 60;
     static final int GRADE_MID_MIN = 30;
 
-    /** 총점은 중요도를 모두 같게 둔다 (비교 캐시가 중요도를 쓰지 않기 때문) */
-    private static final Weights EQUAL = new Weights(2, 2, 2, 2, 2, 2);
+    /** 중요도를 보내지 않았을 때 쓰는 값 (전부 "중"). 이 값일 때만 AI 리포트를 캐시한다 */
+    public static final Weights DEFAULT_WEIGHTS = new Weights(2, 2, 2, 2, 2, 2);
+
+    public static boolean isDefault(Weights weights) {
+        return DEFAULT_WEIGHTS.equals(weights);
+    }
 
     private final RegionScorer scorer;
 
@@ -30,9 +34,9 @@ public class RegionCompareCalculator {
         this.scorer = scorer;
     }
 
-    /** stats에 없는 카테고리는 시설 0개로 본다 */
+    /** stats에 없는 카테고리는 시설 0개로 본다. 총점은 weights로 가중 평균한다 */
     public Item toItem(String admCode, String sidoName, String sigunguName, String dongName,
-                       Map<ScoreCategory, CategoryStat> stats) {
+                       Map<ScoreCategory, CategoryStat> stats, Weights weights) {
         List<CategoryResult> categories = new ArrayList<>();
         for (ScoreCategory category : ScoreCategory.values()) {
             if (category == ScoreCategory.CCTV) {
@@ -48,7 +52,7 @@ public class RegionCompareCalculator {
         int cctvScore = roundScore(ScoreCategory.CCTV, cctv);
         Safety safety = new Safety(gradeOf(cctvScore), cctvScore, cctv.count(), round1(cctv.density()));
 
-        int total = (int) Math.round(scorer.score(stats, EQUAL));
+        int total = (int) Math.round(scorer.score(stats, weights));
         return new Item(admCode, sidoName, sigunguName, dongName, total, categories, safety);
     }
 
