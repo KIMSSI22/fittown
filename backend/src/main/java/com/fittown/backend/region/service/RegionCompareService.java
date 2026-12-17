@@ -17,13 +17,16 @@ public class RegionCompareService {
     private final SavedRegionRepository savedRegionRepository;
     private final RegionCompareRepository compareRepository;
     private final RegionCompareCalculator calculator;
+    private final RegionCompareReportService reportService;
 
     public RegionCompareService(SavedRegionRepository savedRegionRepository,
                                 RegionCompareRepository compareRepository,
-                                RegionCompareCalculator calculator) {
+                                RegionCompareCalculator calculator,
+                                RegionCompareReportService reportService) {
         this.savedRegionRepository = savedRegionRepository;
         this.compareRepository = compareRepository;
         this.calculator = calculator;
+        this.reportService = reportService;
     }
 
     public RegionCompareResponse compare(long userId, RegionCompareRequest request) {
@@ -41,7 +44,8 @@ public class RegionCompareService {
         Item a = item(codeA);
         Item b = item(codeB);
         return new RegionCompareResponse(
-                RegionCompareCalculator.better(a.totalScore(), b.totalScore()), a, b);
+                RegionCompareCalculator.better(a.totalScore(), b.totalScore()), a, b,
+                reportService.get(a, b));
     }
 
     private Item item(String admCode) {

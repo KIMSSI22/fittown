@@ -1,14 +1,15 @@
 package com.fittown.backend.region.dto;
 
+import com.fittown.backend.ai.dto.RegionCompareReport;
 import java.util.List;
 
 /**
  * 지역 비교 결과. 점수는 화면에 보이는 정수 기준이고, 더 나은 쪽 판단도 이 정수로 한다.
- * (AI 설명 report는 C-3에서 추가한다)
  *
  * @param better 총점이 더 높은 쪽. 같으면 TIE (총점은 중요도를 모두 같게 둔 값)
+ * @param report AI 설명. summaryA 는 a, summaryB 는 b 에 대한 것
  */
-public record RegionCompareResponse(Better better, Item a, Item b) {
+public record RegionCompareResponse(Better better, Item a, Item b, RegionCompareReport report) {
 
     public enum Better { A, B, TIE }
 

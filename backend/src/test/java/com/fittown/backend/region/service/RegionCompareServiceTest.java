@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.region.dto.RegionCompareRequest;
@@ -18,6 +19,7 @@ import com.fittown.backend.region.repository.SavedRegionRepository;
 import com.fittown.backend.region.scoring.CategoryStat;
 import com.fittown.backend.region.scoring.RegionScorer;
 import com.fittown.backend.region.scoring.ScoreCategory;
+import com.fittown.backend.ai.dto.RegionCompareReport;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,14 +32,16 @@ class RegionCompareServiceTest {
 
     private SavedRegionRepository savedRepository;
     private RegionCompareRepository compareRepository;
+    private RegionCompareReportService reportService;
     private RegionCompareService service;
 
     @BeforeEach
     void setUp() {
         savedRepository = mock(SavedRegionRepository.class);
         compareRepository = mock(RegionCompareRepository.class);
+        reportService = mock(RegionCompareReportService.class);
         service = new RegionCompareService(savedRepository, compareRepository,
-                new RegionCompareCalculator(new RegionScorer()));
+                new RegionCompareCalculator(new RegionScorer()), reportService);
     }
 
     @Test
@@ -60,6 +64,7 @@ class RegionCompareServiceTest {
         assertThrows(BusinessException.class,
                 () -> service.compare(1L, new RegionCompareRequest(A, B)));
         verify(compareRepository, never()).findStats(anyString());
+        verify(reportService, never()).get(any(), any());
     }
 
     @Test
@@ -71,6 +76,8 @@ class RegionCompareServiceTest {
         when(compareRepository.findStats(A))
                 .thenReturn(Map.of(ScoreCategory.CONVENIENCE, new CategoryStat(35, 22)));
         when(compareRepository.findStats(B)).thenReturn(Map.of());
+        when(reportService.get(any(), any()))
+                .thenReturn(new RegionCompareReport("가", "나", "다"));
 
         RegionCompareResponse result = service.compare(1L, new RegionCompareRequest(A, B));
 
@@ -79,5 +86,6 @@ class RegionCompareServiceTest {
         assertEquals("대화동", result.b().dongName());
         assertEquals(17, result.a().totalScore());
         assertEquals(0, result.b().totalScore());
+        assertEquals("다", result.report().conclusion());
     }
 }
