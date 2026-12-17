@@ -1,11 +1,18 @@
 <script setup>
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import InfraMap from '@/components/map/InfraMap.vue'
 import MapPageLayout from '@/components/layout/MapPageLayout.vue'
 import RegionSearchForm from '@/components/region/RegionSearchForm.vue'
 import RegionResultList from '@/components/region/RegionResultList.vue'
 import { recommendRegions } from '@/api/regions'
 import { useRegionLayer } from '@/composables/useRegionLayer'
+import { useAuthStore } from '@/stores/auth'
+import { useSavedRegionsStore } from '@/stores/savedRegions'
+import { useToastStore } from '@/stores/toast'
+
+const auth = useAuthStore()
+const savedRegions = useSavedRegionsStore()
+const toast = useToastStore()
 
 const mode = ref('form') // 'form'(조건 설정) | 'result'(추천 결과)
 const map = shallowRef(null)
@@ -13,11 +20,60 @@ const results = shallowRef([]) // 경계 좌표가 커서 깊은 반응형으로
 const selectedAdmCode = ref(null)
 const loading = ref(false)
 const error = ref(null)
+const pendingAdmCode = ref(null) // 저장·해제 요청 중인 동. 한 번에 하나만 처리한다
 let requestSeq = 0 // 연달아 눌렀을 때 늦게 도착한 옛 응답을 버리기 위한 번호
 
-useRegionLayer(map, results, selectedAdmCode, (admCode) => {
-  selectedAdmCode.value = admCode
-})
+// 로그인한 상태면 저장 목록을 미리 불러서 "저장됨" 표시가 처음부터 맞게 한다.
+// flush: 'post' → 저장 스토어가 사용자 변경 때 목록을 비우는 일이 끝난 뒤에 불러온다.
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) savedRegions.load().catch(() => {})
+  },
+  { immediate: true, flush: 'post' },
+)
+
+// 저장 버튼 상태 (목록과 말풍선이 같이 쓴다)
+function saveAction(region) {
+  if (!auth.isLoggedIn) return { visible: false }
+  const saved = savedRegions.isSaved(region.admCode)
+  const busy = pendingAdmCode.value !== null
+  return {
+    visible: true,
+    saved,
+    disabled: busy,
+    label: pendingAdmCode.value === region.admCode ? '처리 중...' : saved ? '저장됨' : '저장',
+    title: saved ? '눌러서 저장 해제' : '이 지역 저장',
+  }
+}
+
+async function toggleSave(region) {
+  if (pendingAdmCode.value !== null) return
+  pendingAdmCode.value = region.admCode
+  try {
+    if (savedRegions.isSaved(region.admCode)) {
+      await savedRegions.remove(region.admCode)
+      toast.show('저장을 해제했어요', 'success')
+    } else {
+      await savedRegions.save(region)
+      toast.show(`'${region.dongName}'을(를) 저장했어요`, 'success')
+    }
+  } catch (e) {
+    toast.show(e.message, 'error') // 예: 저장은 최대 10개까지 할 수 있어요 / 이미 저장한 지역이에요
+  } finally {
+    pendingAdmCode.value = null
+  }
+}
+
+useRegionLayer(
+  map,
+  results,
+  selectedAdmCode,
+  (admCode) => {
+    selectedAdmCode.value = admCode
+  },
+  { saveAction, onToggleSave: toggleSave },
+)
 
 async function onSubmit(params) {
   const seq = ++requestSeq
@@ -52,8 +108,10 @@ function backToForm() {
         v-if="mode === 'result'"
         :results="results"
         :selected-adm-code="selectedAdmCode"
+        :pending-adm-code="pendingAdmCode"
         @select="selectedAdmCode = $event"
         @back="backToForm"
+        @toggle-save="toggleSave"
       />
     </template>
     <InfraMap @ready="map = $event" />

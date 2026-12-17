@@ -28,7 +28,8 @@ const SELECTED_STYLE = {
 }
 
 // 말풍선 내용. 텍스트는 textContent 로 넣어서 HTML 로 해석되지 않게 한다.
-function bubbleContent(region, onClose) {
+// action: { visible, label, disabled, saved, title } 저장 버튼 상태 (없으면 버튼을 그리지 않는다)
+function bubbleContent(region, { onClose, action, onSave }) {
   const box = document.createElement('div')
   box.style.cssText =
     'position:relative;margin-left:14px;padding:10px 28px 10px 12px;min-width:150px;' +
@@ -54,6 +55,20 @@ function bubbleContent(region, onClose) {
     row.textContent = `${label}: ${region.facilityCounts[key]}개`
     box.append(row)
   }
+
+  if (action?.visible) {
+    const save = document.createElement('button')
+    save.type = 'button'
+    save.textContent = action.label
+    save.title = action.title ?? ''
+    save.disabled = action.disabled
+    save.style.cssText =
+      'margin-top:8px;width:100%;padding:5px 0;border:1px solid #c7d2fe;border-radius:6px;' +
+      `background:${action.saved ? '#eef2ff' : '#fff'};color:#4f46e5;font-size:12px;` +
+      `cursor:${action.disabled ? 'default' : 'pointer'}`
+    save.addEventListener('click', () => onSave(region))
+    box.append(save)
+  }
   return box
 }
 
@@ -72,8 +87,14 @@ function toPaths(boundary) {
  * @param {import('vue').Ref<Array>} resultsRef 추천 결과 (recommendRegions 의 반환값)
  * @param {import('vue').Ref<string|null>} selectedRef 선택된 동의 admCode
  * @param {(admCode: string|null) => void} onSelect 폴리곤을 누르거나 말풍선을 닫을 때 호출
+ * @param {{
+ *   saveAction?: (region: object) => { visible: boolean, label?: string, disabled?: boolean, saved?: boolean, title?: string },
+ *   onToggleSave?: (region: object) => void,
+ * }} [options] 말풍선의 저장 버튼. saveAction 안에서 읽는 반응형 값이 바뀌면 버튼만 다시 그린다.
  */
-export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect) {
+export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect, options = {}) {
+  const { saveAction, onToggleSave } = options
+
   let entries = new Map() // admCode → { region, polygons: [] }
   let overlay = null
 
@@ -105,12 +126,9 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect) {
     map.setBounds(bounds, 70, 40, 40, 40)
   }
 
-  function applySelection(admCode) {
+  // 말풍선을 (다시) 그린다. pan 이 true 일 때만 지도를 그 동으로 옮긴다.
+  function showBubble(admCode, { pan }) {
     const kakao = window.kakao
-    for (const [code, { polygons }] of entries) {
-      const style = code === admCode ? SELECTED_STYLE : NORMAL_STYLE
-      polygons.forEach((p) => p.setOptions(style))
-    }
     closeOverlay()
 
     const entry = admCode ? entries.get(admCode) : null
@@ -120,14 +138,26 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect) {
     const position = new kakao.maps.LatLng(entry.region.center.lat, entry.region.center.lng)
     overlay = new kakao.maps.CustomOverlay({
       position,
-      content: bubbleContent(entry.region, () => onSelect(null)),
+      content: bubbleContent(entry.region, {
+        onClose: () => onSelect(null),
+        action: saveAction ? saveAction(entry.region) : null,
+        onSave: (region) => onToggleSave?.(region),
+      }),
       xAnchor: 0, // 말풍선 왼쪽 끝이 동 중심에 오도록 (동 옆에 뜸)
       yAnchor: 0.5,
       zIndex: 10,
       clickable: true, // 말풍선을 눌러도 지도 클릭으로 넘어가지 않게
     })
     overlay.setMap(map)
-    map.panTo(position)
+    if (pan) map.panTo(position)
+  }
+
+  function applySelection(admCode) {
+    for (const [code, { polygons }] of entries) {
+      const style = code === admCode ? SELECTED_STYLE : NORMAL_STYLE
+      polygons.forEach((p) => p.setOptions(style))
+    }
+    showBubble(admCode, { pan: true })
   }
 
   // 지도나 결과가 바뀌면 처음부터 다시 그린다
@@ -143,6 +173,19 @@ export function useRegionLayer(mapRef, resultsRef, selectedRef, onSelect) {
   )
   // 선택만 바뀌면 강조와 말풍선만 바꾼다
   watch(selectedRef, applySelection)
+
+  // 저장 버튼 상태가 바뀌면(저장, 해제, 처리 중, 로그인 상태) 말풍선만 다시 그린다. 지도는 움직이지 않는다.
+  if (saveAction) {
+    watch(
+      () => {
+        const entry = selectedRef.value ? entries.get(selectedRef.value) : null
+        return entry ? JSON.stringify(saveAction(entry.region)) : ''
+      },
+      () => {
+        if (selectedRef.value) showBubble(selectedRef.value, { pan: false })
+      },
+    )
+  }
 
   onBeforeUnmount(clear)
 }
