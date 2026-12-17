@@ -78,7 +78,7 @@ function bubbleContent(region, { onClose, action, onSave }) {
 }
 
 // GeoJSON([경도, 위도]) → 카카오 LatLng. Polygon / MultiPolygon 둘 다 받는다.
-function toPaths(boundary) {
+export function toPaths(boundary) {
   const kakao = window.kakao
   const polygons = boundary.type === 'Polygon' ? [boundary.coordinates] : boundary.coordinates
   return polygons.map((rings) =>

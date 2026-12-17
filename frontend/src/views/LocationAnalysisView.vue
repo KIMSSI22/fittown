@@ -1,5 +1,5 @@
 <script setup>
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
 import AnalysisResult from '@/components/location/AnalysisResult.vue'
@@ -10,6 +10,9 @@ import CompareLocationPicker from '@/components/location/CompareLocationPicker.v
 import CompareResultModal from '@/components/location/CompareResultModal.vue'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
 import MapPageLayout from '@/components/layout/MapPageLayout.vue'
+import SavedRegionList from '@/components/region/SavedRegionList.vue'
+import { useRegionOutline } from '@/composables/useRegionOutline'
+import { useSavedRegionsStore } from '@/stores/savedRegions'
 import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 import { useLocationCompare } from '@/composables/useLocationCompare'
@@ -29,6 +32,22 @@ const {
   closeResult,
 } = useLocationCompare(map, weights)
 const auth = useAuthStore()
+// 저장된 지역: 누르면 경계만 그리고, 같은 지역을 한 번 더 누르면 지운다
+const savedRegions = useSavedRegionsStore()
+const shownRegion = shallowRef(null)
+function toggleRegion(item) {
+  shownRegion.value = shownRegion.value?.admCode === item.admCode ? null : item
+}
+// 목록에서 삭제하거나 로그아웃해서 목록에 없어지면 지도에서도 지운다
+watch(
+  () => savedRegions.items,
+  (items) => {
+    if (shownRegion.value && !items.some((i) => i.admCode === shownRegion.value.admCode)) {
+      shownRegion.value = null
+    }
+  },
+)
+useRegionOutline(map, shownRegion)
 </script>
 
 <template>
@@ -58,7 +77,10 @@ const auth = useAuthStore()
     </template>
 
     <InfraMap @ready="map = $event" />
-    <SavedLocationList @select="(item) => showPoint(item.lat, item.lng)" />
+    <template #tools>
+      <SavedRegionList :active-adm-code="shownRegion?.admCode ?? null" @select="toggleRegion" />
+      <SavedLocationList @select="(item) => showPoint(item.lat, item.lng)" />
+    </template>
 
     <CompareResultModal
       v-if="compareResult"
