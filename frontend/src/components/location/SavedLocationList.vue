@@ -64,14 +64,7 @@ async function remove(item) {
 
 <style scoped>
 .saved-locations {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 20; /* 지도와 필터 위에 */
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  width: 260px;
+  position: relative; /* 목록은 버튼 바로 아래에 띄운다 */
 }
 .toggle {
   padding: 8px 14px;
@@ -87,10 +80,12 @@ async function remove(item) {
   font-weight: 600;
 }
 .dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
   box-sizing: border-box;
-  width: 100%;
+  width: 260px;
   max-height: 360px;
-  margin-top: 6px;
   padding: 8px;
   overflow-y: auto;
   border: 1px solid #d1d5db;

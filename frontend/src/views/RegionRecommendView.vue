@@ -129,6 +129,8 @@ function backToForm() {
       />
     </template>
     <InfraMap @ready="map = $event" />
-    <SavedRegionList :active-adm-code="selectedAdmCode" @select="onSavedSelect" />
+    <template #tools>
+      <SavedRegionList :active-adm-code="selectedAdmCode" @select="onSavedSelect" />
+    </template>
   </MapPageLayout>
 </template>

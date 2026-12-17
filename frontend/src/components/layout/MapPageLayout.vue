@@ -19,6 +19,9 @@ const { collapsed } = storeToRefs(panel)
 
     <section class="map-area">
       <slot />
+      <div v-if="$slots.tools" class="tools">
+        <slot name="tools" />
+      </div>
       <button
         type="button"
         class="toggle"
@@ -61,6 +64,15 @@ const { collapsed } = storeToRefs(panel)
   position: relative;
   flex: 1;
   min-width: 0;
+}
+/* 지도 오른쪽 위 버튼 줄 (저장된 지역, 저장된 위치 등) */
+.tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20; /* 지도와 필터 위에 */
+  display: flex;
+  gap: 6px;
 }
 .toggle {
   position: absolute;
