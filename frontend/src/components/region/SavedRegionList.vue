@@ -1,6 +1,4 @@
 <script setup>
-import { ref } from 'vue'
-
 import { useAuthStore } from '@/stores/auth'
 import { MAX_SAVED_REGIONS, useSavedRegionsStore } from '@/stores/savedRegions'
 import { useToastStore } from '@/stores/toast'
@@ -15,7 +13,8 @@ const auth = useAuthStore()
 const saved = useSavedRegionsStore()
 const toast = useToastStore()
 
-const open = ref(false)
+// 목록이 열려 있는지. 부모가 v-model:open 으로 넘기면 부모가 관리하고, 안 넘기면 이 안에서 관리한다
+const open = defineModel('open', { type: Boolean, default: false })
 
 // '대전광역시' → '대전'
 function shortSido(name) {
@@ -23,8 +22,10 @@ function shortSido(name) {
 }
 
 async function toggle() {
-  open.value = !open.value
-  if (!open.value || !auth.isLoggedIn) return
+  // 부모가 관리할 때는 open 값이 다음 화면 갱신 때 바뀌므로, 바뀔 값을 따로 들고 판단한다
+  const next = !open.value
+  open.value = next
+  if (!next || !auth.isLoggedIn) return
   try {
     await saved.load()
   } catch (e) {

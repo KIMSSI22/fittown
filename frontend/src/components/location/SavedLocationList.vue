@@ -1,6 +1,4 @@
 <script setup>
-import { ref } from 'vue'
-
 import { useAuthStore } from '@/stores/auth'
 import { useSavedLocationsStore } from '@/stores/savedLocations'
 import { useToastStore } from '@/stores/toast'
@@ -12,11 +10,14 @@ const auth = useAuthStore()
 const saved = useSavedLocationsStore()
 const toast = useToastStore()
 
-const open = ref(false)
+// 목록이 열려 있는지. 부모가 v-model:open 으로 넘기면 부모가 관리하고, 안 넘기면 이 안에서 관리한다
+const open = defineModel('open', { type: Boolean, default: false })
 
 async function toggle() {
-  open.value = !open.value
-  if (!open.value || !auth.isLoggedIn) return
+  // 부모가 관리할 때는 open 값이 다음 화면 갱신 때 바뀌므로, 바뀔 값을 따로 들고 판단한다
+  const next = !open.value
+  open.value = next
+  if (!next || !auth.isLoggedIn) return
   try {
     await saved.load()
   } catch (e) {

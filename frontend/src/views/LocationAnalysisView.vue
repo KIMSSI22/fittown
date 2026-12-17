@@ -1,5 +1,5 @@
 <script setup>
-import { shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import InfraMap from '@/components/map/InfraMap.vue'
 import AnalysisResult from '@/components/location/AnalysisResult.vue'
@@ -48,6 +48,16 @@ watch(
   },
 )
 useRegionOutline(map, shownRegion)
+// 저장된 위치 / 저장된 지역 목록은 한 번에 하나만 연다
+const openList = ref(null) // 'location' | 'region' | null
+function listOpen(name) {
+  return computed({
+    get: () => openList.value === name,
+    set: (value) => (openList.value = value ? name : null),
+  })
+}
+const locationListOpen = listOpen('location')
+const regionListOpen = listOpen('region')
 </script>
 
 <template>
@@ -78,8 +88,15 @@ useRegionOutline(map, shownRegion)
 
     <InfraMap @ready="map = $event" />
     <template #tools>
-      <SavedRegionList :active-adm-code="shownRegion?.admCode ?? null" @select="toggleRegion" />
-      <SavedLocationList @select="(item) => showPoint(item.lat, item.lng)" />
+      <SavedLocationList
+        v-model:open="locationListOpen"
+        @select="(item) => showPoint(item.lat, item.lng)"
+      />
+      <SavedRegionList
+        v-model:open="regionListOpen"
+        :active-adm-code="shownRegion?.admCode ?? null"
+        @select="toggleRegion"
+      />
     </template>
 
     <CompareResultModal
