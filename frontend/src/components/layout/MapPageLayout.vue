@@ -1,9 +1,12 @@
 <script setup>
-import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { usePanelStore } from '@/stores/panel'
 
 // 왼쪽 패널 + 지도 화면 공통 틀. 지도를 넓게 보고 싶을 때 패널을 접을 수 있다.
-// 사용: <MapPageLayout><template #panel>패널 내용</template> 지도 </MapPageLayout>
-const collapsed = ref(false)
+// 사용: <MapPageLayout><template #panel>패널 내용</template> 지도 <template #tools>지도 오른쪽 위 버튼들</template></MapPageLayout>
+// 접힘 상태는 스토어에 있어서 다른 탭으로 가도 유지된다.
+const panel = usePanelStore()
+const { collapsed } = storeToRefs(panel)
 </script>
 
 <template>
@@ -22,7 +25,7 @@ const collapsed = ref(false)
         :aria-expanded="!collapsed"
         :aria-label="collapsed ? '패널 펼치기' : '패널 접기'"
         :title="collapsed ? '패널 펼치기' : '패널 접기'"
-        @click="collapsed = !collapsed"
+        @click="panel.toggle()"
       >
         {{ collapsed ? '›' : '‹' }}
       </button>
