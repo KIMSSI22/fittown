@@ -4,6 +4,9 @@ import { defineStore } from 'pinia'
 import * as api from '@/api/savedLocations'
 import { useAuthStore } from '@/stores/auth'
 
+// 한 사람이 저장할 수 있는 위치 수 (서버 SavedLocationService.MAX_COUNT 와 같게)
+export const MAX_SAVED_LOCATIONS = 10
+
 // 저장된 위치 목록. 위치 분석, 위치 비교, 길찾기(출발/도착)에서 같이 쓴다.
 export const useSavedLocationsStore = defineStore('savedLocations', () => {
   const items = ref([]) // [{ id, alias, lat, lng, dongName, createdAt }] 최근 저장 순

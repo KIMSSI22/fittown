@@ -1,20 +1,30 @@
 <script setup>
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { usePanelStore } from '@/stores/panel'
 
+// hasPanel: 왼쪽 패널(MapPageLayout)이 있는 탭
 const tabs = [
-  { to: '/', label: '지역 추천' },
-  { to: '/location', label: '위치 분석' },
-  { to: '/route', label: '길찾기' },
+  { to: '/', label: '지역 추천', hasPanel: true },
+  { to: '/location', label: '위치 분석', hasPanel: true },
+  { to: '/route', label: '길찾기', hasPanel: true },
   { to: '/board', label: '게시판' },
 ]
 
 const auth = useAuthStore()
+const panel = usePanelStore()
+const route = useRoute()
+
+// 지금 보고 있는 탭을 한 번 더 누르면 패널을 접거나 편다. 다른 탭으로 갈 때는 상태를 그대로 둔다.
+function onTabClick(tab) {
+  if (tab.hasPanel && route.path === tab.to) panel.toggle()
+}
 </script>
 
 <template>
   <nav class="sidebar">
     <h1 class="logo">FitTown</h1>
-    <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.to" class="tab">
+    <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.to" class="tab" @click="onTabClick(tab)">
       {{ tab.label }}
     </RouterLink>
 

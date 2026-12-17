@@ -1,6 +1,4 @@
 <script setup>
-import { ref } from 'vue'
-
 import { useAuthStore } from '@/stores/auth'
 import { MAX_SAVED_REGIONS, useSavedRegionsStore } from '@/stores/savedRegions'
 import { useToastStore } from '@/stores/toast'
@@ -15,7 +13,8 @@ const auth = useAuthStore()
 const saved = useSavedRegionsStore()
 const toast = useToastStore()
 
-const open = ref(false)
+// 목록이 열려 있는지. 부모가 v-model:open 으로 넘기면 부모가 관리하고, 안 넘기면 이 안에서 관리한다
+const open = defineModel('open', { type: Boolean, default: false })
 
 // '대전광역시' → '대전'
 function shortSido(name) {
@@ -23,8 +22,10 @@ function shortSido(name) {
 }
 
 async function toggle() {
-  open.value = !open.value
-  if (!open.value || !auth.isLoggedIn) return
+  // 부모가 관리할 때는 open 값이 다음 화면 갱신 때 바뀌므로, 바뀔 값을 따로 들고 판단한다
+  const next = !open.value
+  open.value = next
+  if (!next || !auth.isLoggedIn) return
   try {
     await saved.load()
   } catch (e) {
@@ -84,14 +85,7 @@ async function remove(item) {
 
 <style scoped>
 .saved-regions {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 20; /* 지도와 필터 위에 */
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  width: 260px;
+  position: relative; /* 목록은 버튼 바로 아래에 띄운다 */
 }
 .toggle {
   padding: 8px 14px;
@@ -107,10 +101,12 @@ async function remove(item) {
   font-weight: 600;
 }
 .dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
   box-sizing: border-box;
-  width: 100%;
+  width: 260px;
   max-height: 360px;
-  margin-top: 6px;
   padding: 8px;
   overflow-y: auto;
   border: 1px solid #d1d5db;
