@@ -7,23 +7,28 @@ import PlaceSearch from '@/components/location/PlaceSearch.vue'
 import SaveLocationForm from '@/components/location/SaveLocationForm.vue'
 import SavedLocationList from '@/components/location/SavedLocationList.vue'
 import CompareLocationPicker from '@/components/location/CompareLocationPicker.vue'
+import CompareResultModal from '@/components/location/CompareResultModal.vue'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
 import MapPageLayout from '@/components/layout/MapPageLayout.vue'
 import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 import { useLocationCompare } from '@/composables/useLocationCompare'
+import { useAuthStore } from '@/stores/auth'
 
 const map = shallowRef(null)
 const { weights } = storeToRefs(useWeightsStore())
 const { point, result, loading, error, showPoint } = useLocationAnalysis(map, weights)
-// 저장된 위치 두 곳 비교 (위의 loading 과 이름이 겹치지 않게 바꿔 받는다)
+// 저장된 위치 두 곳 비교 (위의 result, loading 과 이름이 겹치지 않게 바꿔 받는다)
 const {
   idA,
   idB,
   canCompare,
+  result: compareResult,
   loading: comparing,
   compare,
+  closeResult,
 } = useLocationCompare(map, weights)
+const auth = useAuthStore()
 </script>
 
 <template>
@@ -54,6 +59,13 @@ const {
 
     <InfraMap @ready="map = $event" />
     <SavedLocationList @select="(item) => showPoint(item.lat, item.lng)" />
+
+    <CompareResultModal
+      v-if="compareResult"
+      :result="compareResult"
+      :nickname="auth.user?.nickname ?? ''"
+      @close="closeResult"
+    />
   </MapPageLayout>
 </template>
 
