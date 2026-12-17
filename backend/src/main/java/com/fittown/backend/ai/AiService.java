@@ -4,11 +4,12 @@ import com.fittown.backend.ai.dto.LocationCompareInput;
 import com.fittown.backend.ai.dto.LocationCompareReport;
 import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.Weights;
+import com.fittown.backend.ai.dto.RegionCompareReport;
 
 public interface AiService {
 
     /** 지역 비교 리포트 */
-    String generateRegionCompareReport(RegionCompareInput input);
+    RegionCompareReport generateRegionCompareReport(RegionCompareInput input);
 
     /** 위치 비교 리포트 */
     LocationCompareReport generateLocationCompareReport(LocationCompareInput input);

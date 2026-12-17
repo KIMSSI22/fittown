@@ -3,9 +3,27 @@ package com.fittown.backend.ai.dto;
 import java.util.List;
 
 /**
+ * 지역 비교 리포트 입력. 우리 DB 통계와 우리가 계산한 점수만 담는다. 중요도(가중치)는 쓰지 않는다.
+ *
  * @param regionNameA 예: "대전 서구 둔산1동"
- * @param statsA      A 지역의 카테고리별 통계
+ * @param better      총점이 더 높은 쪽 (우리가 계산한 결과. AI 는 이 판단을 따라 설명만 한다)
  */
 public record RegionCompareInput(
-        String regionNameA, List<CategoryStat> statsA,
-        String regionNameB, List<CategoryStat> statsB) {}
+        String regionNameA, Side a,
+        String regionNameB, Side b,
+        Better better) {
+
+    /** @param categories 편의점, 정류장, 병원, 공원, 음식점 */
+    public record Side(List<Category> categories, Safety safety, int totalScore) {}
+
+    /**
+     * @param densityPerKm2 1km²당 시설 수
+     * @param score         항목 점수 0~100
+     */
+    public record Category(String categoryName, int count, double densityPerKm2, int score) {}
+
+    /** @param grade 상, 중, 하 */
+    public record Safety(String grade, int cctvCount, double densityPerKm2, int score) {}
+
+    public enum Better { A, B, TIE }
+}

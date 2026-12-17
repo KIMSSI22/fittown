@@ -20,6 +20,7 @@ import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
+import com.fittown.backend.ai.dto.RegionCompareReport;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,7 +94,7 @@ public class ClaudeAiService implements AiService {
     }
 
     @Override
-    public String generateRegionCompareReport(RegionCompareInput input) {
+    public RegionCompareReport generateRegionCompareReport(RegionCompareInput input) {
         throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 지역 비교 리포트는 준비 중입니다");
     }
 
