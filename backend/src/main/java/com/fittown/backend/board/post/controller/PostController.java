@@ -2,22 +2,25 @@ package com.fittown.backend.board.post.controller;
 
 import com.fittown.backend.board.post.dto.PostCreateRequest;
 import com.fittown.backend.board.post.dto.PostCreateResponse;
+import com.fittown.backend.board.post.dto.PostDetailResponse;
+import com.fittown.backend.board.post.dto.PostListResponse;
+import com.fittown.backend.board.post.service.PostListService;
 import com.fittown.backend.board.post.service.PostService;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
-import com.fittown.backend.board.post.dto.PostDetailResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/posts")
@@ -26,9 +29,25 @@ import org.springframework.web.bind.annotation.PathVariable;
 public class PostController {
 
     private final PostService postService;
+    private final PostListService postListService;
 
-    public PostController(PostService postService) {
+    public PostController(PostService postService, PostListService postListService) {
         this.postService = postService;
+        this.postListService = postListService;
+    }
+
+    /** 목록. 로그인하지 않아도 볼 수 있다. page는 1부터 */
+    @GetMapping
+    public PostListResponse list(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String sidoCode,
+            @RequestParam(required = false) String sigunguCode,
+            @RequestParam(required = false) String admCode,
+            @RequestParam(required = false) String searchType,
+            @RequestParam(required = false) String keyword) {
+        return postListService.list(page, size, category, sidoCode, sigunguCode, admCode, searchType, keyword);
     }
 
     @PostMapping
