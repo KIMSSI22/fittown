@@ -4,6 +4,8 @@ import { fetchSidos, fetchSigungus } from '@/api/regions'
 import { parseConditions } from '@/api/ai'
 import { useAuthStore } from '@/stores/auth'
 import { DEFAULT_WEIGHTS } from '@/constants/weights'
+import { storeToRefs } from 'pinia'
+import { useWeightsStore } from '@/stores/weights'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
 
 // 부모가 로딩·오류 상태를 내려주고, 추천받기를 누르면 조건을 올려보낸다
@@ -19,7 +21,7 @@ const sidos = ref([])
 const sigungus = ref([])
 const sidoCode = ref('')
 const sigunguCode = ref('') // '' = 시도 전체
-const weights = ref({ ...DEFAULT_WEIGHTS })
+const { weights } = storeToRefs(useWeightsStore()) // 지역 추천, 위치 분석, 비교가 같은 중요도를 본다
 const loadError = ref(null)
 
 // 자연어 입력
