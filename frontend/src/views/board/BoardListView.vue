@@ -5,12 +5,14 @@ import { fetchPosts } from '@/api/posts'
 import BoardRegionSelect from '@/components/board/BoardRegionSelect.vue'
 import { CATEGORIES, categoryLabel } from '@/utils/boardCategories'
 import { formatDate, isNew } from '@/utils/boardFormat'
+import { useAuthStore } from '@/stores/auth'
 
 const PAGE_SIZE = 10
 const PAGE_GROUP = 5 // 페이지 번호를 한 번에 5개씩 보여 준다
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 
 // 검색 조건은 주소(쿼리)에 둔다. 뒤로 가기와 새로고침에도 유지된다
 const first = (value) => (Array.isArray(value) ? value[0] : value) ?? ''
@@ -130,7 +132,10 @@ function regionShort(post) {
           >개
         </p>
       </div>
-      <RouterLink to="/board/write" class="write-btn">글쓰기</RouterLink>
+      <div class="write-area">
+        <span v-if="auth.ready && !auth.isLoggedIn" class="login-hint">로그인하면 글을 쓸 수 있어요</span>
+        <RouterLink to="/board/write" class="write-btn">글쓰기</RouterLink>
+      </div>
     </header>
 
     <div class="filters">
@@ -388,5 +393,15 @@ td.empty {
 .pages button:disabled {
   color: #d1d5db;
   cursor: default;
+}
+
+.write-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.login-hint {
+  font-size: 13px;
+  color: #9ca3af;
 }
 </style>
