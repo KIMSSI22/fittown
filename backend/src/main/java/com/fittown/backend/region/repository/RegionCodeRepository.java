@@ -2,6 +2,7 @@ package com.fittown.backend.region.repository;
 
 import com.fittown.backend.region.dto.SidoResponse;
 import com.fittown.backend.region.dto.SigunguResponse;
+import com.fittown.backend.region.dto.DongResponse;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -48,6 +49,20 @@ public class RegionCodeRepository {
                 """)
                 .param("sidoCode", sidoCode)
                 .query((rs, i) -> new SigunguResponse(rs.getString("code"), rs.getString("name")))
+                .list();
+    }
+
+    /** 해당 시군구 안의 활성 동 (이름 가나다순) */
+    public List<DongResponse> findDongs(String sigunguCode) {
+        return jdbc.sql("""
+                SELECT r.adm_code AS code, r.dong_name AS name
+                FROM regions r
+                WHERE r.sigungu_code = :sigunguCode
+                  AND r.is_active
+                ORDER BY r.dong_name, r.adm_code
+                """)
+                .param("sigunguCode", sigunguCode)
+                .query((rs, i) -> new DongResponse(rs.getString("code"), rs.getString("name")))
                 .list();
     }
 }

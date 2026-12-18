@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 public class SecurityConfig {
@@ -20,6 +21,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/users/**", "/api/ai/**", "/api/saved-regions/**").authenticated()   // 로그인 필수. AI는 크레딧 보호를 위해 로그인 사용자만
+                .requestMatchers(HttpMethod.GET, "/api/posts/**", "/api/comments/**").permitAll()
+                .requestMatchers("/api/posts/**", "/api/comments/**").authenticated()
                 .anyRequest().permitAll())                          // 나머지는 기존처럼 열어 둠
             .oauth2ResourceServer(oauth -> oauth
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
