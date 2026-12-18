@@ -14,6 +14,7 @@ import { storeToRefs } from 'pinia'
 import RegionComparePicker from '@/components/region/RegionComparePicker.vue'
 import { useRegionCompare } from '@/composables/useRegionCompare'
 import { useWeightsStore } from '@/stores/weights'
+import RegionCompareModal from '@/components/region/RegionCompareModal.vue'
 
 const auth = useAuthStore()
 const savedRegions = useSavedRegionsStore()
@@ -90,8 +91,10 @@ const {
   codeA,
   codeB,
   canCompare,
+  result: compareResult,
   loading: compareLoading,
   compare,
+  closeResult,
 } = useRegionCompare(weights)
 
 useRegionLayer(map, results, selectedAdmCode, selectRegion, {
@@ -152,5 +155,11 @@ function backToForm() {
     <template #tools>
       <SavedRegionList :active-adm-code="selectedAdmCode" @select="onSavedSelect" />
     </template>
+    <RegionCompareModal
+      v-if="compareResult"
+      :result="compareResult"
+      :nickname="auth.user?.nickname ?? ''"
+      @close="closeResult"
+    />
   </MapPageLayout>
 </template>
