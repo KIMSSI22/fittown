@@ -1,0 +1,99 @@
+package com.fittown.backend.board.comment.repository;
+
+import com.fittown.backend.board.comment.dto.CommentRow;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class CommentRepository {
+
+    // 목록에 보이는 최상위 댓글: 삭제되지 않았거나, 삭제됐어도 살아 있는 대댓글이 남은 것
+    private static final String VISIBLE_TOP_LEVEL = """
+            c.post_id = :postId AND c.parent_id IS NULL
+              AND (c.deleted_at IS NULL
+                   OR EXISTS (SELECT 1 FROM comments r
+                              WHERE r.parent_id = c.id AND r.deleted_at IS NULL))
+            """;
+
+    private static final String SELECT_ROW = """
+            SELECT c.id, c.parent_id, c.user_id,
+                   CASE WHEN u.deleted_at IS NULL THEN u.nickname ELSE '탈퇴한 사용자' END AS nickname,
+                   (c.user_id = p.user_id) AS post_author,
+                   c.content,
+                   (c.deleted_at IS NOT NULL) AS deleted,
+                   c.created_at
+            FROM comments c
+            JOIN users u ON u.id = c.user_id
+            JOIN posts p ON p.id = c.post_id
+            """;
+
+    private final JdbcClient jdbc;
+
+    public CommentRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** 글이 있고 삭제되지 않았는지 */
+    public boolean postExists(long postId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM posts WHERE id = :postId AND deleted_at IS NULL)")
+                .param("postId", postId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** 삭제되지 않은 댓글과 대댓글의 합 */
+    public long countAlive(long postId) {
+        return jdbc.sql("SELECT COUNT(*) FROM comments WHERE post_id = :postId AND deleted_at IS NULL")
+                .param("postId", postId)
+                .query(Long.class)
+                .single();
+    }
+
+    /** 목록에 보이는 최상위 댓글 수 (삭제 자리표시 포함) */
+    public long countVisibleTopLevel(long postId) {
+        return jdbc.sql("SELECT COUNT(*) FROM comments c WHERE " + VISIBLE_TOP_LEVEL)
+                .param("postId", postId)
+                .query(Long.class)
+                .single();
+    }
+
+    /** 목록에 보이는 최상위 댓글을 오래된 순으로 한 페이지 */
+    public List<CommentRow> findTopLevel(long postId, int limit, int offset) {
+        return jdbc.sql(SELECT_ROW + "WHERE " + VISIBLE_TOP_LEVEL
+                        + "ORDER BY c.created_at, c.id LIMIT :limit OFFSET :offset")
+                .param("postId", postId)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query(CommentRepository::mapRow)
+                .list();
+    }
+
+    /** 부모 댓글들의 삭제되지 않은 대댓글 (오래된 순) */
+    public List<CommentRow> findReplies(List<Long> parentIds) {
+        if (parentIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SELECT_ROW + """
+                        WHERE c.parent_id IN (:parentIds) AND c.deleted_at IS NULL
+                        ORDER BY c.created_at, c.id
+                        """)
+                .param("parentIds", parentIds)
+                .query(CommentRepository::mapRow)
+                .list();
+    }
+
+    private static CommentRow mapRow(ResultSet rs, int rowNum) throws SQLException {
+        return new CommentRow(
+                rs.getLong("id"),
+                rs.getObject("parent_id", Long.class),
+                rs.getLong("user_id"),
+                rs.getString("nickname"),
+                rs.getBoolean("post_author"),
+                rs.getString("content"),
+                rs.getBoolean("deleted"),
+                rs.getTimestamp("created_at").toLocalDateTime());
+    }
+}
