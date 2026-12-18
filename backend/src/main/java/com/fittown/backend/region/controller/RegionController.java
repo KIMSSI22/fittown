@@ -6,6 +6,7 @@ import com.fittown.backend.region.dto.SidoResponse;
 import com.fittown.backend.region.dto.SigunguResponse;
 import com.fittown.backend.region.service.RegionRecommendFacade;
 import com.fittown.backend.region.service.RegionService;
+import com.fittown.backend.region.dto.DongResponse;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +35,11 @@ public class RegionController {
     @GetMapping("/sigungus")
     public List<SigunguResponse> getSigungus(@RequestParam(required = false) String sidoCode) {
         return regionService.getSigungus(sidoCode);
+    }
+
+    @GetMapping("/dongs")
+    public List<DongResponse> getDongs(@RequestParam(required = false) String sigunguCode) {
+        return regionService.getDongs(sigunguCode);
     }
 
     @PostMapping("/recommend")
