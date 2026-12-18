@@ -35,7 +35,7 @@ const label = (item) => `${item.sigunguName} ${item.dongName}`
       </p>
       <form v-else-if="saved.loaded" @submit.prevent="emit('compare')">
         <label>
-          <span>지역 1</span>
+          <span><i class="dot a" />지역 1</span>
           <select v-model="codeA" :disabled="loading">
             <option :value="null" disabled>선택</option>
             <option
@@ -49,7 +49,7 @@ const label = (item) => `${item.sigunguName} ${item.dongName}`
           </select>
         </label>
         <label>
-          <span>지역 2</span>
+          <span><i class="dot b" />지역 2</span>
           <select v-model="codeB" :disabled="loading">
             <option :value="null" disabled>선택</option>
             <option
@@ -103,7 +103,20 @@ label {
 }
 label span {
   flex: none;
-  width: 42px;
+  width: 58px;
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+.dot.a {
+  background: #3b82f6;
+}
+.dot.b {
+  background: #f97316;
 }
 select {
   flex: 1;

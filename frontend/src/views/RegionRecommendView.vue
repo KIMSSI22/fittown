@@ -15,6 +15,7 @@ import RegionComparePicker from '@/components/region/RegionComparePicker.vue'
 import { useRegionCompare } from '@/composables/useRegionCompare'
 import { useWeightsStore } from '@/stores/weights'
 import RegionCompareModal from '@/components/region/RegionCompareModal.vue'
+import { useCompareHighlight } from '@/composables/useCompareHighlight'
 
 const auth = useAuthStore()
 const savedRegions = useSavedRegionsStore()
@@ -90,12 +91,16 @@ const { weights } = storeToRefs(useWeightsStore())
 const {
   codeA,
   codeB,
+  pickedA,
+  pickedB,
   canCompare,
   result: compareResult,
   loading: compareLoading,
   compare,
   closeResult,
 } = useRegionCompare(weights)
+
+useCompareHighlight(map, pickedA, pickedB)
 
 useRegionLayer(map, results, selectedAdmCode, selectRegion, {
   extraRef: extraRegion,

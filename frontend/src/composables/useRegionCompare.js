@@ -57,5 +57,5 @@ export function useRegionCompare(weights) {
     },
   )
 
-  return { codeA, codeB, canCompare, result, loading, compare, closeResult }
+  return { codeA, codeB, pickedA, pickedB, canCompare, result, loading, compare, closeResult }
 }
