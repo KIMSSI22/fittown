@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fittown.backend.board.post.dto.PostCategory;
 import com.fittown.backend.board.post.dto.PostCreateRequest;
 import com.fittown.backend.board.post.dto.PostRegion;
+import com.fittown.backend.board.post.repository.PostEditRepository;
 import com.fittown.backend.board.post.repository.PostRepository;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.board.post.dto.PostDetailResponse;
@@ -37,7 +38,7 @@ class PostServiceTest {
     void setUp() {
         repository = mock(PostRepository.class);
         resolver = mock(PostRegionResolver.class);
-        service = new PostService(repository, resolver, new PostContentSanitizer());
+        service = new PostService(repository, resolver, new PostContentSanitizer(), mock(PostEditRepository.class));
         when(resolver.resolve(any(), any(), any())).thenReturn(PostRegion.NONE);
         when(repository.insert(anyLong(), any(), any(), anyString(), anyString(), anyBoolean()))
                 .thenReturn(7L);

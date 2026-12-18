@@ -13,9 +13,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,19 +56,44 @@ public class PostController {
     @ResponseStatus(HttpStatus.CREATED)
     public PostCreateResponse create(@AuthenticationPrincipal Jwt jwt,
                                      @RequestBody PostCreateRequest request) {
-        if (jwt == null) {
-            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
-        }
-        long userId = Long.parseLong(jwt.getSubject());
-        boolean admin = "ADMIN".equals(jwt.getClaimAsString("role"));
-        return new PostCreateResponse(postService.create(userId, admin, request));
+        requireLogin(jwt);
+        return new PostCreateResponse(postService.create(userId(jwt), isAdmin(jwt), request));
     }
 
     /** 로그인하지 않아도 볼 수 있다. 토큰이 있으면 수정/삭제 가능 여부를 함께 계산한다 */
     @GetMapping("/{id}")
     public PostDetailResponse detail(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
-        Long userId = jwt == null ? null : Long.valueOf(jwt.getSubject());
-        boolean admin = jwt != null && "ADMIN".equals(jwt.getClaimAsString("role"));
-        return postService.getDetail(id, userId, admin);
+        Long userId = jwt == null ? null : userId(jwt);
+        return postService.getDetail(id, userId, isAdmin(jwt));
+    }
+
+    /** 수정. 요청 본문은 작성과 같다 */
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void update(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                       @RequestBody PostCreateRequest request) {
+        requireLogin(jwt);
+        postService.update(id, userId(jwt), isAdmin(jwt), request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        requireLogin(jwt);
+        postService.delete(id, userId(jwt), isAdmin(jwt));
+    }
+
+    private static void requireLogin(Jwt jwt) {
+        if (jwt == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+    }
+
+    private static long userId(Jwt jwt) {
+        return Long.parseLong(jwt.getSubject());
+    }
+
+    private static boolean isAdmin(Jwt jwt) {
+        return jwt != null && "ADMIN".equals(jwt.getClaimAsString("role"));
     }
 }
