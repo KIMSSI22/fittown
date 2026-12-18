@@ -20,6 +20,7 @@ import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
+import com.fittown.backend.ai.dto.RegionCompareReport;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,6 +61,21 @@ public class ClaudeAiService implements AiService {
             - 존댓말(~습니다)로 쓴다.
             """;
 
+    private static final String REGION_COMPARE_SYSTEM = """
+            너는 대전 동네 추천 서비스에서 두 행정동의 생활 인프라를 비교해 설명하는 도우미다.
+            두 지역(<regionA>, <regionB>)의 시설 통계와 점수, 사용자가 정한 항목별 중요도(<weights>)를 받는다.
+            - summaryA는 <regionA>, summaryB는 <regionB>의 강점과 약점을 2~3문장으로 쓴다. 중요도가 높은 항목을 먼저 말한다.
+            - conclusion: 사용자의 중요도로 볼 때 두 지역을 비교한 결론을 1~2문장으로 쓴다. 판단은 <result>를 따른다.
+            - 총점은 중요도로 가중 평균한 값이다. 항목 점수(0~100)는 시설 개수와 1km²당 시설 수(밀도)를 함께 반영한 값이며 중요도와 무관하다.
+            - 중요도가 모두 같으면(모두 보통) 중요도는 언급하지 않는다.
+            - 지역은 주어진 이름으로만 부른다. "지역 1", "지역 2", "A", "B" 같은 번호나 기호로 부르지 않는다.
+              각 설명에서 처음 한 번만 전체 이름을 쓰고, 이후에는 동 이름(예: 중리동)만 쓴다.
+            - 주어진 숫자만 쓴다. 가게 이름, 교통편, 집값, 소음처럼 주어지지 않은 내용은 지어내지 않는다.
+            - CCTV 데이터는 일부 지역에서 누락됐을 수 있다. 안전 수준이 낮더라도 실제로 위험하다고 단정하지 않고,
+              "CCTV 집계 기준으로는 낮다"처럼 데이터 기준임을 밝힌다. 안전은 CCTV만으로 판단하지 않는다.
+            - 존댓말(~습니다)로 쓴다.
+            """;
+
     private final AnthropicClient client;
     private final String model;
 
@@ -93,8 +109,21 @@ public class ClaudeAiService implements AiService {
     }
 
     @Override
-    public String generateRegionCompareReport(RegionCompareInput input) {
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 지역 비교 리포트는 준비 중입니다");
+    public RegionCompareReport generateRegionCompareReport(RegionCompareInput input) {
+        StructuredMessageCreateParams<RegionCompareReport> params = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(4000L)
+                .system(REGION_COMPARE_SYSTEM)
+                .outputConfig(StructuredOutputConfig.<RegionCompareReport>builder()
+                        .format(RegionCompareReport.class)
+                        .effort(OutputConfig.Effort.LOW)         // 숫자를 문장으로 옮기는 일이라 생각을 짧게
+                        .build())
+                .addUserMessage(regionComparePrompt(input))
+                .build();
+
+        StructuredMessage<RegionCompareReport> response = call(() -> client.messages().create(params));
+        checkStop(response.stopReason().orElse(null));
+        return answer(response);
     }
 
     @Override
@@ -151,6 +180,46 @@ public class ClaudeAiService implements AiService {
         }
         sb.append("안전: 반경 500m 안 CCTV ").append(side.cctvCountWithin500m()).append("대")
                 .append(", 안전 수준 ").append(side.safetyGrade()).append('\n');
+        sb.append("</").append(tag).append(">\n");
+    }
+
+    /** 지역 비교 프롬프트. 우리가 계산한 통계와 점수만 넣는다 (경계, 좌표는 넣지 않는다) */
+    static String regionComparePrompt(RegionCompareInput input) {
+        Weights w = input.weights();
+        StringBuilder sb = new StringBuilder();
+        sb.append("<weights>\n중요도(1 낮음, 2 보통, 3 높음): ")
+                .append("편의점 ").append(w.convenience())
+                .append(", 버스 정류장 ").append(w.busStop())
+                .append(", 병원 ").append(w.hospital())
+                .append(", 공원 ").append(w.park())
+                .append(", 음식점 ").append(w.restaurant())
+                .append(", 안전 ").append(w.safety())
+                .append("\n</weights>\n");
+        appendRegion(sb, "regionA", input.regionNameA(), input.a());
+        appendRegion(sb, "regionB", input.regionNameB(), input.b());
+        sb.append("<result>").append(switch (input.better()) {
+            case A -> "총점은 " + input.regionNameA() + "이(가) 더 높습니다";
+            case B -> "총점은 " + input.regionNameB() + "이(가) 더 높습니다";
+            case TIE -> "두 지역의 총점이 같습니다";
+        }).append("</result>");
+        return sb.toString();
+    }
+
+    private static void appendRegion(StringBuilder sb, String tag, String name, RegionCompareInput.Side side) {
+        sb.append('<').append(tag).append(">\n");
+        sb.append("이름: ").append(name).append('\n');
+        sb.append("총점: ").append(side.totalScore()).append("/100\n");
+        for (RegionCompareInput.Category c : side.categories()) {
+            sb.append(c.categoryName())
+                    .append(": ").append(c.count()).append("곳")
+                    .append(", 1km²당 ").append(c.densityPerKm2()).append("곳")
+                    .append(", 점수 ").append(c.score()).append('\n');
+        }
+        RegionCompareInput.Safety safety = side.safety();
+        sb.append("안전(CCTV): ").append(safety.cctvCount()).append("대")
+                .append(", 1km²당 ").append(safety.densityPerKm2()).append("대")
+                .append(", 점수 ").append(safety.score())
+                .append(", 안전 수준 ").append(safety.grade()).append('\n');
         sb.append("</").append(tag).append(">\n");
     }
 

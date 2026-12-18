@@ -4,6 +4,7 @@ import com.fittown.backend.ai.dto.LocationCompareInput;
 import com.fittown.backend.ai.dto.LocationCompareReport;
 import com.fittown.backend.ai.dto.RegionCompareInput;
 import com.fittown.backend.ai.dto.Weights;
+import com.fittown.backend.ai.dto.RegionCompareReport;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -15,9 +16,16 @@ import org.springframework.stereotype.Service;
 public class FakeAiService implements AiService {
 
     @Override
-    public String generateRegionCompareReport(RegionCompareInput input) {
-        return "[가짜 리포트] " + input.regionNameA() + "와 " + input.regionNameB()
-                + "의 생활 인프라를 비교한 결과입니다.";
+    public RegionCompareReport generateRegionCompareReport(RegionCompareInput input) {
+        String conclusion = switch (input.better()) {
+            case A -> "[가짜 리포트] 총점은 " + input.regionNameA() + "이(가) 더 높습니다.";
+            case B -> "[가짜 리포트] 총점은 " + input.regionNameB() + "이(가) 더 높습니다.";
+            case TIE -> "[가짜 리포트] 두 지역의 총점이 같습니다.";
+        };
+        return new RegionCompareReport(
+                "[가짜 리포트] " + input.regionNameA() + "의 총점은 " + input.a().totalScore() + "점입니다.",
+                "[가짜 리포트] " + input.regionNameB() + "의 총점은 " + input.b().totalScore() + "점입니다.",
+                conclusion);
     }
 
     @Override
