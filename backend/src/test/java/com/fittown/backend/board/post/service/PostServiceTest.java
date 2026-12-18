@@ -12,15 +12,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fittown.backend.board.post.dto.PostCategory;
 import com.fittown.backend.board.post.dto.PostCreateRequest;
 import com.fittown.backend.board.post.dto.PostRegion;
 import com.fittown.backend.board.post.repository.PostRepository;
 import com.fittown.backend.common.exception.BusinessException;
+import com.fittown.backend.board.post.dto.PostDetailResponse;
+import com.fittown.backend.board.post.dto.PostDetailRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import java.time.LocalDateTime;
+import java.util.Optional;
 
 class PostServiceTest {
 
@@ -109,5 +114,64 @@ class PostServiceTest {
         assertThrows(BusinessException.class,
                 () -> service.create(1L, false, request("ETC", "제목", "<p>내용</p>", false)));
         verify(repository, never()).insert(anyLong(), any(), any(), anyString(), anyString(), anyBoolean());
+    }
+
+    private static PostDetailRow row(long authorId) {
+        return new PostDetailRow(7L, "LIVING", false, "제목", "<p>내용</p>",
+                null, null, null, null, null, null,
+                authorId, "작성자", 3, 0, LocalDateTime.now(), null);
+    }
+
+    private void givenPostExists(long authorId) {
+        when(repository.increaseViewCount(7L)).thenReturn(true);
+        when(repository.findDetail(7L)).thenReturn(Optional.of(row(authorId)));
+    }
+
+    @Test
+    void 없거나_삭제된_글이면_404() {
+        when(repository.increaseViewCount(99L)).thenReturn(false);
+
+        assertThrows(BusinessException.class, () -> service.getDetail(99L, null, false));
+        verify(repository, never()).findDetail(anyLong());
+    }
+
+    @Test
+    void 작성자_본인은_수정과_삭제가_가능하다() {
+        givenPostExists(1L);
+
+        PostDetailResponse response = service.getDetail(7L, 1L, false);
+
+        assertTrue(response.canEdit());
+        assertTrue(response.canDelete());
+    }
+
+    @Test
+    void 다른_사용자는_수정도_삭제도_못_한다() {
+        givenPostExists(1L);
+
+        PostDetailResponse response = service.getDetail(7L, 2L, false);
+
+        assertFalse(response.canEdit());
+        assertFalse(response.canDelete());
+    }
+
+    @Test
+    void 관리자는_남의_글을_삭제만_할_수_있다() {
+        givenPostExists(1L);
+
+        PostDetailResponse response = service.getDetail(7L, 2L, true);
+
+        assertFalse(response.canEdit());
+        assertTrue(response.canDelete());
+    }
+
+    @Test
+    void 비로그인이면_수정도_삭제도_못_한다() {
+        givenPostExists(1L);
+
+        PostDetailResponse response = service.getDetail(7L, null, false);
+
+        assertFalse(response.canEdit());
+        assertFalse(response.canDelete());
     }
 }

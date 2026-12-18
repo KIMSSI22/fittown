@@ -6,7 +6,10 @@ import com.fittown.backend.board.post.dto.PostRegion;
 import com.fittown.backend.board.post.repository.PostRepository;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
+import com.fittown.backend.board.post.dto.PostDetailResponse;
+import com.fittown.backend.board.post.dto.PostDetailRow;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PostService {
@@ -61,6 +64,28 @@ public class PostService {
                 request.sidoCode(), request.sigunguCode(), request.admCode());
 
         return postRepository.insert(userId, category, region, title, cleaned, request.notice());
+    }
+
+    /**
+     * 게시글 상세. 열 때마다 조회수를 올린다.
+     * userId는 비로그인이면 null. 수정은 작성자만, 삭제는 작성자 또는 관리자만 가능하다.
+     */
+    @Transactional
+    public PostDetailResponse getDetail(long id, Long userId, boolean admin) {
+        if (!postRepository.increaseViewCount(id)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없어요");
+        }
+        PostDetailRow row = postRepository.findDetail(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없어요"));
+
+        boolean author = userId != null && userId == row.authorId();
+        return new PostDetailResponse(
+                row.id(), row.category(), row.notice(), row.title(), row.content(),
+                row.sidoCode(), row.sigunguCode(), row.admCode(),
+                row.sidoName(), row.sigunguName(), row.dongName(),
+                row.authorNickname(), row.viewCount(), row.commentCount(),
+                row.createdAt(), row.updatedAt(),
+                author, author || admin);
     }
 
     private static BusinessException invalid(String message) {
