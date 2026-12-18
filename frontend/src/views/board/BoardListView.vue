@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPosts } from '@/api/posts'
 import BoardRegionSelect from '@/components/board/BoardRegionSelect.vue'
-import { CATEGORIES } from '@/utils/boardCategories'
+import { CATEGORIES, categoryLabel } from '@/utils/boardCategories'
 import { formatDate, isNew } from '@/utils/boardFormat'
 
 const PAGE_SIZE = 10
@@ -112,6 +112,12 @@ const pages = computed(() => {
 const filtered = computed(
   () => !!(query.value.category || query.value.sidoCode || query.value.keyword),
 )
+
+// 목록에 보여 줄 짧은 지역 이름. 예: '유성구 관평동'
+function regionShort(post) {
+  if (post.sigunguName) return [post.sigunguName, post.dongName].filter(Boolean).join(' ')
+  return post.sidoName ?? ''
+}
 </script>
 
 <template>
@@ -165,8 +171,10 @@ const filtered = computed(
               <template v-else>{{ row.number }}</template>
             </td>
             <td class="title">
+              <span class="chip">{{ categoryLabel(row.post.category) }}</span>
               <RouterLink :to="`/board/${row.post.id}`">{{ row.post.title }}</RouterLink>
               <span v-if="row.post.commentCount > 0" class="comments">[{{ row.post.commentCount }}]</span>
+              <span v-if="regionShort(row.post)" class="chip region">📍 {{ regionShort(row.post) }}</span>
               <span v-if="isNew(row.post.createdAt)" class="badge-new">N</span>
             </td>
             <td class="author">{{ row.post.authorNickname }}</td>
@@ -309,6 +317,21 @@ tr.notice {
 }
 .title a:hover {
   text-decoration: underline;
+}
+.chip {
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip.region {
+  margin: 0 0 0 6px;
+  background: #f3f4f6;
+  color: #4b5563;
 }
 .comments {
   margin-left: 6px;
