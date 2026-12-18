@@ -175,4 +175,21 @@ class PostServiceTest {
         assertFalse(response.canEdit());
         assertFalse(response.canDelete());
     }
+
+    @Test
+    void countView가_false면_조회수를_올리지_않는다() {
+        when(repository.findDetail(7L)).thenReturn(Optional.of(row(1L)));
+
+        PostDetailResponse response = service.getDetail(7L, 1L, false, false);
+
+        assertTrue(response.canEdit());
+        verify(repository, never()).increaseViewCount(anyLong());
+    }
+
+    @Test
+    void countView가_false여도_없는_글이면_404() {
+        when(repository.findDetail(99L)).thenReturn(Optional.empty());
+
+        assertThrows(BusinessException.class, () -> service.getDetail(99L, null, false, false));
+    }
 }
