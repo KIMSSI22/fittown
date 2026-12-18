@@ -259,6 +259,9 @@ async function copyLink() {
   color: #4f46e5;
   text-decoration: underline;
 }
+.content :deep(li > p) {
+  margin: 0;
+}
 
 .share {
   display: flex;

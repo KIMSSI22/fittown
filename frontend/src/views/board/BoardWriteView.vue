@@ -1,16 +1,16 @@
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref } from 'vue'
+import PostEditor from '@/components/board/PostEditor.vue'
 
-const route = useRoute()
-// /board/write 는 작성, /board/:id/edit 는 수정
-const isEdit = computed(() => route.params.id !== undefined)
+const html = ref('')
+const textLength = ref(0)
 </script>
 
 <template>
-  <div class="board-page">
-    <h2>{{ isEdit ? '글 수정' : '글쓰기' }} (F-4에서 구현)</h2>
-    <p v-if="isEdit">수정할 글 번호: {{ route.params.id }}</p>
-    <RouterLink to="/board">취소</RouterLink>
+  <div style="max-width: 860px; margin: 0 auto; padding: 24px 32px">
+    <h2>에디터 확인 (임시)</h2>
+    <PostEditor v-model="html" v-model:text-length="textLength" />
+    <h4>저장될 HTML (글자 수 {{ textLength }})</h4>
+    <pre style="white-space: pre-wrap">{{ html }}</pre>
   </div>
 </template>
