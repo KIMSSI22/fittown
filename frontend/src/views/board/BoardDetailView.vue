@@ -5,6 +5,7 @@ import { deletePost, fetchPost } from '@/api/posts'
 import { useAuthStore } from '@/stores/auth'
 import { categoryLabel } from '@/utils/boardCategories'
 import { formatDateTime } from '@/utils/boardFormat'
+import { markViewed, shouldCountView } from '@/utils/viewedPosts'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,7 +29,10 @@ async function load(id) {
     // 로그인 복원이 끝난 뒤에 불러와야 수정/삭제 가능 여부(canEdit, canDelete)가 맞게 온다.
     // 글을 열 때마다 조회수가 오르므로, 이 함수는 글을 열 때 한 번만 부른다
     await auth.init()
-    const data = await fetchPost(id)
+    // 이 브라우저에서 24시간 안에 본 글이면 조회수를 올리지 않는다
+    const countView = shouldCountView(id)
+    const data = await fetchPost(id, { countView })
+    if (countView) markViewed(id)
     if (mine === requestSeq) post.value = data
   } catch (e) {
     if (mine !== requestSeq) return
