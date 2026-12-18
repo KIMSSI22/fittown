@@ -25,3 +25,14 @@ export async function createSavedRegion(admCode) {
 export async function deleteSavedRegion(admCode) {
   await http.delete(`/saved-regions/${admCode}`)
 }
+
+// 저장된 지역 두 곳 비교 (AI 설명 포함, 로그인 필요).
+// AI 응답을 기다려야 해서 대기 시간을 길게 잡는다 (기본 10초)
+export async function compareSavedRegions({ admCodeA, admCodeB, weights }) {
+  const { data } = await http.post(
+    '/saved-regions/compare',
+    { admCodeA, admCodeB, weights },
+    { timeout: 60000 },
+  )
+  return data
+}

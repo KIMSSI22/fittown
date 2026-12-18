@@ -10,6 +10,12 @@ import { useRegionLayer } from '@/composables/useRegionLayer'
 import { useAuthStore } from '@/stores/auth'
 import { useSavedRegionsStore } from '@/stores/savedRegions'
 import { useToastStore } from '@/stores/toast'
+import { storeToRefs } from 'pinia'
+import RegionComparePicker from '@/components/region/RegionComparePicker.vue'
+import { useRegionCompare } from '@/composables/useRegionCompare'
+import { useWeightsStore } from '@/stores/weights'
+import RegionCompareModal from '@/components/region/RegionCompareModal.vue'
+import { useCompareHighlight } from '@/composables/useCompareHighlight'
 
 const auth = useAuthStore()
 const savedRegions = useSavedRegionsStore()
@@ -81,6 +87,21 @@ function onSavedSelect(item) {
   selectedAdmCode.value = item.admCode
 }
 
+const { weights } = storeToRefs(useWeightsStore())
+const {
+  codeA,
+  codeB,
+  pickedA,
+  pickedB,
+  canCompare,
+  result: compareResult,
+  loading: compareLoading,
+  compare,
+  closeResult,
+} = useRegionCompare(weights)
+
+useCompareHighlight(map, pickedA, pickedB)
+
 useRegionLayer(map, results, selectedAdmCode, selectRegion, {
   extraRef: extraRegion,
   saveAction,
@@ -127,10 +148,23 @@ function backToForm() {
         @back="backToForm"
         @toggle-save="toggleSave"
       />
+      <RegionComparePicker
+        v-model:code-a="codeA"
+        v-model:code-b="codeB"
+        :can-compare="canCompare"
+        :loading="compareLoading"
+        @compare="compare"
+      />
     </template>
     <InfraMap @ready="map = $event" />
     <template #tools>
       <SavedRegionList :active-adm-code="selectedAdmCode" @select="onSavedSelect" />
     </template>
+    <RegionCompareModal
+      v-if="compareResult"
+      :result="compareResult"
+      :nickname="auth.user?.nickname ?? ''"
+      @close="closeResult"
+    />
   </MapPageLayout>
 </template>
