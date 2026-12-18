@@ -49,13 +49,19 @@ public class PostService {
                 post.title(), post.content(), request.notice());
     }
 
+    /** 게시글 상세. 열 때마다 조회수를 올린다 */
+    @Transactional
+    public PostDetailResponse getDetail(long id, Long userId, boolean admin) {
+        return getDetail(id, userId, admin, true);
+    }
+
     /**
-     * 게시글 상세. 열 때마다 조회수를 올린다.
+     * 게시글 상세. countView가 false면 조회수를 올리지 않는다(수정 화면이 기존 내용을 불러올 때).
      * userId는 비로그인이면 null. 수정은 작성자만, 삭제는 작성자 또는 관리자만 가능하다.
      */
     @Transactional
-    public PostDetailResponse getDetail(long id, Long userId, boolean admin) {
-        if (!postRepository.increaseViewCount(id)) {
+    public PostDetailResponse getDetail(long id, Long userId, boolean admin, boolean countView) {
+        if (countView && !postRepository.increaseViewCount(id)) {
             throw notFound();
         }
         PostDetailRow row = postRepository.findDetail(id).orElseThrow(PostService::notFound);

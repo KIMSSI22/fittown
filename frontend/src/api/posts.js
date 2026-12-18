@@ -24,15 +24,18 @@ export async function fetchPosts(params = {}) {
 }
 
 /**
- * 게시글 상세. 열 때마다 조회수가 1 오른다. 없거나 삭제된 글은 404.
+ * 게시글 상세. 기본은 열 때마다 조회수가 1 오른다. 없거나 삭제된 글은 404.
+ * 수정 화면처럼 내용만 불러올 때는 { countView: false }로 조회수 증가를 막는다.
  * @returns {Promise<{
  *   id, category, notice, title, content, sidoCode, sigunguCode, admCode,
  *   sidoName, sigunguName, dongName, authorNickname, viewCount, commentCount,
  *   createdAt, updatedAt: string|null, canEdit: boolean, canDelete: boolean
  * }>}
  */
-export async function fetchPost(id) {
-  const { data } = await http.get(`/posts/${id}`)
+export async function fetchPost(id, { countView = true } = {}) {
+  const { data } = await http.get(`/posts/${id}`, {
+    params: countView ? {} : { countView: false },
+  })
   return data
 }
 
