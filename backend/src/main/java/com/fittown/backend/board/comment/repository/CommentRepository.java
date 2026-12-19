@@ -1,9 +1,12 @@
 package com.fittown.backend.board.comment.repository;
 
+import com.fittown.backend.board.comment.dto.CommentInfo;
 import com.fittown.backend.board.comment.dto.CommentRow;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -83,6 +86,39 @@ public class CommentRepository {
                 .param("parentIds", parentIds)
                 .query(CommentRepository::mapRow)
                 .list();
+    }
+
+    /** 댓글 정보. 없거나 글이 삭제됐으면 비어 있다 (댓글 자체가 삭제된 경우는 deleted=true 로 돌려준다) */
+    public Optional<CommentInfo> findInfo(long id) {
+        return jdbc.sql("""
+                        SELECT c.id, c.post_id, c.parent_id, c.user_id, (c.deleted_at IS NOT NULL) AS deleted
+                        FROM comments c
+                        JOIN posts p ON p.id = c.post_id
+                        WHERE c.id = :id AND p.deleted_at IS NULL
+                        """)
+                .param("id", id)
+                .query((rs, rowNum) -> new CommentInfo(
+                        rs.getLong("id"),
+                        rs.getLong("post_id"),
+                        rs.getObject("parent_id", Long.class),
+                        rs.getLong("user_id"),
+                        rs.getBoolean("deleted")))
+                .optional();
+    }
+
+    /** 댓글을 저장하고 새 id를 돌려준다 */
+    public long insert(long postId, long userId, Long parentId, String content) {
+        return jdbc.sql("""
+                        INSERT INTO comments (post_id, user_id, parent_id, content)
+                        VALUES (:postId, :userId, :parentId, :content)
+                        RETURNING id
+                        """)
+                .param("postId", postId)
+                .param("userId", userId)
+                .param("parentId", parentId, Types.BIGINT)
+                .param("content", content)
+                .query(Long.class)
+                .single();
     }
 
     private static CommentRow mapRow(ResultSet rs, int rowNum) throws SQLException {
