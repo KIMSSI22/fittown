@@ -27,9 +27,8 @@ public class CommentService {
      * userId 가 null 이면 로그아웃 상태라 수정/삭제 버튼을 모두 닫는다.
      */
     public CommentPageResponse list(long postId, int page, int size, Long userId, boolean admin) {
-        if (!repository.postExists(postId)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없어요");
-        }
+        requirePost(postId);
+
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), MAX_SIZE);
 
@@ -54,6 +53,12 @@ public class CommentService {
                 .toList();
 
         return new CommentPageResponse(totalCount, topLevelTotal, safePage, safeSize, hasNext, comments);
+    }
+
+    private void requirePost(long postId) {
+        if (!repository.postExists(postId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "게시글을 찾을 수 없어요");
+        }
     }
 
     /**
