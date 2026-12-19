@@ -5,6 +5,7 @@ import com.fittown.backend.board.comment.dto.CommentInfo;
 import com.fittown.backend.board.comment.dto.CommentPageResponse;
 import com.fittown.backend.board.comment.dto.CommentResponse;
 import com.fittown.backend.board.comment.dto.CommentRow;
+import com.fittown.backend.board.comment.dto.CommentUpdateRequest;
 import com.fittown.backend.board.comment.repository.CommentRepository;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
@@ -66,6 +67,35 @@ public class CommentService {
             checkParent(postId, parentId);
         }
         return repository.insert(postId, userId, parentId, content);
+    }
+
+    /** 수정. 검사 순서: 없거나 삭제된 댓글(404) → 본인 댓글인지(403) → 내용 1~500자(400) */
+    public void update(long id, long userId, CommentUpdateRequest request) {
+        CommentInfo comment = repository.findInfo(id)
+                .filter(c -> !c.deleted())
+                .orElseThrow(CommentService::commentNotFound);
+        if (comment.userId() != userId) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "본인 댓글만 수정할 수 있어요");
+        }
+        String content = validContent(request == null ? null : request.content());
+        repository.updateContent(id, content);
+    }
+
+    /** 삭제. 본인과 관리자만(403). 이미 삭제된 댓글은 오류 없이 넘어간다 (더블클릭에도 안전) */
+    public void delete(long id, long userId, boolean admin) {
+        CommentInfo comment = repository.findInfo(id)
+                .orElseThrow(CommentService::commentNotFound);
+        if (comment.userId() != userId && !admin) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "본인 댓글만 삭제할 수 있어요");
+        }
+        if (comment.deleted()) {
+            return;
+        }
+        repository.softDelete(id);
+    }
+
+    private static BusinessException commentNotFound() {
+        return new BusinessException(ErrorCode.NOT_FOUND, "댓글을 찾을 수 없어요");
     }
 
     private void requirePost(long postId) {
