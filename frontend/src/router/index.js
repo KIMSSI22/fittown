@@ -12,7 +12,29 @@ const router = createRouter({
       component: () => import('@/views/LocationAnalysisView.vue'),
     },
     { path: '/route', name: 'route', component: () => import('@/views/RouteView.vue') },
-    { path: '/board', name: 'board', component: () => import('@/views/BoardView.vue') },
+    {
+      path: '/board',
+      children: [
+        { path: '', name: 'board', component: () => import('@/views/board/BoardListView.vue') },
+        {
+          path: 'write',
+          name: 'board-write',
+          component: () => import('@/views/board/BoardWriteView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: ':id(\\d+)',
+          name: 'board-detail',
+          component: () => import('@/views/board/BoardDetailView.vue'),
+        },
+        {
+          path: ':id(\\d+)/edit',
+          name: 'board-edit',
+          component: () => import('@/views/board/BoardWriteView.vue'),
+          meta: { requiresAuth: true },
+        },
+      ],
+    },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     { path: '/signup', name: 'signup', component: () => import('@/views/SignupView.vue') },
     {

@@ -42,3 +42,8 @@ npm run build
 ```sh
 npm run lint
 ```
+
+### 게시판 에디터 (Tiptap)
+- 게시글 본문 입력에 Tiptap(`@tiptap/vue-3`, `@tiptap/pm`, `@tiptap/starter-kit`)을 사용합니다. `package.json`에 들어 있어서 `npm install`만 하면 됩니다.
+- 서버가 허용하는 서식(굵게, 기울임, 밑줄, 목록, 링크)만 켜 두었습니다. 서식을 늘리려면 서버의 `PostContentSanitizer` 허용 태그도 함께 늘려야 합니다.
+- 컴포넌트: `src/components/board/PostEditor.vue`

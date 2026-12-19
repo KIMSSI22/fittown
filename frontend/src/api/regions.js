@@ -42,3 +42,13 @@ export async function recommendRegions({ sidoCode, sigunguCode, weights }) {
   })
   return data.regions
 }
+
+/**
+ * 시군구 안의 동 목록 (이름순)
+ * @param {string} sigunguCode 예: '30200'
+ * @returns {Promise<Array<{ code: string, name: string }>>}
+ */
+export async function fetchDongs(sigunguCode) {
+  const { data } = await http.get('/regions/dongs', { params: { sigunguCode } })
+  return data
+}

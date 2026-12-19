@@ -62,7 +62,7 @@ function onTabClick(tab) {
   color: #374151;
   text-decoration: none;
 }
-.tab.router-link-exact-active {
+.tab.router-link-active {
   background: #eef2ff;
   color: #4f46e5;
   font-weight: 600;

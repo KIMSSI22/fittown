@@ -60,11 +60,15 @@ public class PostController {
         return new PostCreateResponse(postService.create(userId(jwt), isAdmin(jwt), request));
     }
 
-    /** 로그인하지 않아도 볼 수 있다. 토큰이 있으면 수정/삭제 가능 여부를 함께 계산한다 */
+    /**
+     * 로그인하지 않아도 볼 수 있다. 토큰이 있으면 수정/삭제 가능 여부를 함께 계산한다.
+     * countView=false면 조회수를 올리지 않는다(수정 화면용).
+     */
     @GetMapping("/{id}")
-    public PostDetailResponse detail(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public PostDetailResponse detail(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                     @RequestParam(defaultValue = "true") boolean countView) {
         Long userId = jwt == null ? null : userId(jwt);
-        return postService.getDetail(id, userId, isAdmin(jwt));
+        return postService.getDetail(id, userId, isAdmin(jwt), countView);
     }
 
     /** 수정. 요청 본문은 작성과 같다 */
