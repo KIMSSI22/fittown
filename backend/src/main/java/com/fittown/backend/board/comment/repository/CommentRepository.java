@@ -121,6 +121,21 @@ public class CommentRepository {
                 .single();
     }
 
+    /** 내용 수정. updated_at 은 자동으로 바뀌지 않아서 직접 now() 로 바꾼다 */
+    public void updateContent(long id, String content) {
+        jdbc.sql("UPDATE comments SET content = :content, updated_at = now() WHERE id = :id AND deleted_at IS NULL")
+                .param("id", id)
+                .param("content", content)
+                .update();
+    }
+
+    /** 소프트 삭제. 이미 삭제된 댓글은 그대로 둔다 (처음 삭제한 시각 유지) */
+    public void softDelete(long id) {
+        jdbc.sql("UPDATE comments SET deleted_at = now() WHERE id = :id AND deleted_at IS NULL")
+                .param("id", id)
+                .update();
+    }
+
     private static CommentRow mapRow(ResultSet rs, int rowNum) throws SQLException {
         return new CommentRow(
                 rs.getLong("id"),
