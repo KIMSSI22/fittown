@@ -3,6 +3,7 @@ package com.fittown.backend.board.comment.controller;
 import com.fittown.backend.board.comment.dto.CommentCreateRequest;
 import com.fittown.backend.board.comment.dto.CommentCreateResponse;
 import com.fittown.backend.board.comment.dto.CommentPageResponse;
+import com.fittown.backend.board.comment.dto.CommentUpdateRequest;
 import com.fittown.backend.board.comment.service.CommentService;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
@@ -11,9 +12,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -50,6 +53,23 @@ public class CommentController {
                                         @RequestBody(required = false) CommentCreateRequest request) {
         requireLogin(jwt);
         return new CommentCreateResponse(commentService.create(postId, userId(jwt), request));
+    }
+
+    /** 수정. 본인 댓글만 */
+    @PutMapping("/comments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void update(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                       @RequestBody(required = false) CommentUpdateRequest request) {
+        requireLogin(jwt);
+        commentService.update(id, userId(jwt), request);
+    }
+
+    /** 삭제. 본인과 관리자만. 이미 삭제된 댓글이어도 204 */
+    @DeleteMapping("/comments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        requireLogin(jwt);
+        commentService.delete(id, userId(jwt), isAdmin(jwt));
     }
 
     // SecurityConfig 가 먼저 막지만, 규칙이 바뀌어도 안전하도록 한 번 더 확인한다
