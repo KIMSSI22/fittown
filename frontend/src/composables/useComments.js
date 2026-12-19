@@ -1,0 +1,78 @@
+import { computed, ref, toValue } from 'vue'
+
+import { fetchComments } from '@/api/comments'
+import { useToastStore } from '@/stores/toast'
+
+const PAGE_SIZE = 10
+
+// 한 게시글의 댓글 목록 상태. postId 는 숫자, ref, getter 중 무엇이든 된다.
+// comments 는 최상위 댓글 배열이고, 대댓글은 각 댓글의 replies 에 들어 있다.
+export function useComments(postId) {
+  const toast = useToastStore()
+
+  const comments = ref([])
+  const totalCount = ref(0) // 화면의 "댓글 N" (대댓글 포함)
+  const topLevelTotal = ref(0) // 더보기 남은 개수 계산용 (삭제 자리표시 포함)
+  const page = ref(0) // 지금까지 불러온 마지막 페이지. 0 이면 아직 안 불러옴
+  const hasNext = ref(false)
+  const loading = ref(false)
+  let seq = 0 // 늦게 도착한 옛 응답을 버리기 위한 번호
+
+  // 더보기 버튼에 보여 줄 남은 최상위 댓글 수
+  const remaining = computed(() => Math.max(topLevelTotal.value - comments.value.length, 0))
+
+  function applyMeta(data, lastPage) {
+    totalCount.value = data.totalCount
+    topLevelTotal.value = data.topLevelTotal
+    hasNext.value = data.hasNext
+    page.value = lastPage
+  }
+
+  // 1페이지부터 다시 불러온다.
+  // all 이면 끝까지 (작성, 삭제 뒤. 오래된 순이라 새 댓글이 맨 끝에 있다),
+  // 아니면 지금까지 펼친 페이지까지 (로그인 상태가 바뀌어 수정/삭제 버튼만 다시 계산할 때)
+  async function reload({ all = false } = {}) {
+    const mySeq = ++seq
+    const lastPage = all ? Infinity : Math.max(page.value, 1)
+    loading.value = true
+    try {
+      const list = []
+      let current = 0
+      let data
+      do {
+        current += 1
+        data = await fetchComments(toValue(postId), { page: current, size: PAGE_SIZE })
+        if (mySeq !== seq) return
+        list.push(...data.comments)
+      } while (data.hasNext && current < lastPage)
+      comments.value = list
+      applyMeta(data, current)
+    } catch (e) {
+      if (mySeq === seq) toast.show(e.message, 'error')
+    } finally {
+      if (mySeq === seq) loading.value = false
+    }
+  }
+
+  // 다음 페이지를 목록 뒤에 붙인다
+  async function loadMore() {
+    if (!hasNext.value || loading.value) return
+    const mySeq = ++seq
+    const next = page.value + 1
+    loading.value = true
+    try {
+      const data = await fetchComments(toValue(postId), { page: next, size: PAGE_SIZE })
+      if (mySeq !== seq) return
+      // 그사이 다른 사람이 댓글을 지워 페이지 경계가 밀리면 같은 댓글이 다시 올 수 있다
+      const known = new Set(comments.value.map((c) => c.id))
+      comments.value = [...comments.value, ...data.comments.filter((c) => !known.has(c.id))]
+      applyMeta(data, next)
+    } catch (e) {
+      if (mySeq === seq) toast.show(e.message, 'error')
+    } finally {
+      if (mySeq === seq) loading.value = false
+    }
+  }
+
+  return { comments, totalCount, hasNext, loading, remaining, reload, loadMore }
+}
