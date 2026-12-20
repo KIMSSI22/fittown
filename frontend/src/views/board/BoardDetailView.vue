@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deletePost, fetchPost } from '@/api/posts'
+import CommentSection from '@/components/board/CommentSection.vue'
 import { useAuthStore } from '@/stores/auth'
 import { categoryLabel } from '@/utils/boardCategories'
 import { formatDateTime } from '@/utils/boardFormat'
@@ -149,9 +150,8 @@ async function copyLink() {
       </div>
 
       <section class="comments">
-        <h3>댓글 <span class="count">{{ post.commentCount }}</span></h3>
-        <!-- 댓글 영역: 담당 B의 <CommentSection :post-id="post.id" />가 들어올 자리 -->
-        <p class="placeholder">댓글 기능은 준비 중이에요.</p>
+        <!-- 댓글 수가 바뀌면 위쪽 메타의 "댓글 N" 도 맞춘다 -->
+        <CommentSection :post-id="post.id" @count-change="post.commentCount = $event" />
       </section>
     </article>
   </div>
@@ -299,19 +299,5 @@ async function copyLink() {
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.comments h3 {
-  margin: 16px 0 12px;
-  font-size: 16px;
-}
-.count {
-  color: #4f46e5;
-}
-.placeholder {
-  padding: 32px 0;
-  text-align: center;
-  color: #9ca3af;
-  font-size: 14px;
 }
 </style>
