@@ -4,7 +4,9 @@ import { formatDateTime } from '@/utils/boardFormat'
 defineProps({
   comment: { type: Object, required: true },
   reply: { type: Boolean, default: false }, // 대댓글이면 들여 쓴다
+  canReply: { type: Boolean, default: false }, // [답글 달기] 버튼을 보일지
 })
+const emit = defineEmits(['reply'])
 </script>
 
 <template>
@@ -18,6 +20,9 @@ defineProps({
       </div>
       <!-- 일반 텍스트라 {{ }} 로만 출력한다 (v-html 금지). 줄바꿈은 pre-wrap 으로 살린다 -->
       <p class="content">{{ comment.content }}</p>
+      <div v-if="canReply" class="actions">
+        <button type="button" @click="emit('reply')">답글 달기</button>
+      </div>
     </template>
   </div>
 </template>
@@ -66,6 +71,22 @@ defineProps({
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+.actions button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #6b7280;
+  font-size: 12px;
+  cursor: pointer;
+}
+.actions button:hover {
+  color: #4f46e5;
 }
 .deleted {
   margin: 0;
