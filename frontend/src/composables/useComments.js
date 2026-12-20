@@ -1,6 +1,6 @@
 import { computed, ref, toValue } from 'vue'
 
-import { createComment, fetchComments } from '@/api/comments'
+import { createComment, deleteComment, fetchComments, updateComment } from '@/api/comments'
 import { useToastStore } from '@/stores/toast'
 
 const PAGE_SIZE = 10
@@ -75,13 +75,14 @@ export function useComments(postId) {
     }
   }
 
-  // 작성. 대댓글이면 parentId. 성공하면 true (입력창을 비울 수 있게)
-  async function create(content, parentId = null) {
+  // 작성, 수정, 삭제 요청을 보내고 목록을 다시 불러온다.
+  // 성공하면 true (입력창을 비우거나 닫을 수 있게), 실패하면 토스트를 띄우고 false
+  async function mutate(request, reloadOptions) {
     if (submitting.value) return false
     submitting.value = true
     try {
-      await createComment(toValue(postId), { content, parentId })
-      await reload({ all: true }) // 오래된 순이라 새 댓글은 맨 끝에 있다
+      await request()
+      await reload(reloadOptions)
       return true
     } catch (e) {
       toast.show(e.message, 'error')
@@ -89,6 +90,21 @@ export function useComments(postId) {
     } finally {
       submitting.value = false
     }
+  }
+
+  // 작성. 대댓글이면 parentId. 오래된 순이라 새 댓글은 맨 끝에 있어서 끝까지 다시 불러온다
+  function create(content, parentId = null) {
+    return mutate(() => createComment(toValue(postId), { content, parentId }), { all: true })
+  }
+
+  // 수정. 자리는 그대로라 펼쳐 둔 페이지까지만 다시 불러온다
+  function update(id, content) {
+    return mutate(() => updateComment(id, content), {})
+  }
+
+  // 삭제. 자리표시가 생기거나 사라지면서 뒤 페이지가 당겨질 수 있어 끝까지 다시 불러온다
+  function remove(id) {
+    return mutate(() => deleteComment(id), { all: true })
   }
 
   return {
@@ -101,5 +117,7 @@ export function useComments(postId) {
     reload,
     loadMore,
     create,
+    update,
+    remove,
   }
 }

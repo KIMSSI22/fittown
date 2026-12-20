@@ -14,18 +14,33 @@ const emit = defineEmits(['count-change'])
 
 const route = useRoute()
 const auth = useAuthStore()
-const { comments, totalCount, hasNext, loading, submitting, remaining, reload, loadMore, create } =
-  useComments(() => props.postId)
+const {
+  comments,
+  totalCount,
+  hasNext,
+  loading,
+  submitting,
+  remaining,
+  reload,
+  loadMore,
+  create,
+  update,
+  remove,
+} = useComments(() => props.postId)
 
 const newText = ref('') // 맨 위 입력창
 const replyTo = ref(null) // 답글 입력창이 열린 댓글 id. 한 번에 하나만 연다
 const replyText = ref('')
+const editingId = ref(null) // 수정 중인 댓글 id. 한 번에 하나만
+const editText = ref('')
 
 // 로그인 복원이 끝나면 불러오고, 로그인 상태가 바뀌면 수정/삭제 버튼을 다시 계산하려고 다시 불러온다
 watch(
   () => [auth.ready, auth.isLoggedIn],
   ([ready]) => {
-    replyTo.value = null // 로그아웃하면 열려 있던 답글 입력창을 닫는다
+    // 로그아웃하면 열려 있던 답글, 수정 입력창을 닫는다
+    replyTo.value = null
+    editingId.value = null
     if (ready) reload()
   },
   { immediate: true },
@@ -49,6 +64,22 @@ async function submitReply(parentId) {
     replyTo.value = null
     replyText.value = ''
   }
+}
+
+// 수정은 그 자리에서 입력창으로 바뀐다. 원래 내용을 채워서 연다
+function startEdit(comment) {
+  editingId.value = comment.id
+  editText.value = comment.content
+}
+
+async function saveEdit(id) {
+  if (await update(id, editText.value)) editingId.value = null
+}
+
+async function onDelete(id) {
+  if (!window.confirm('댓글을 삭제할까요?')) return
+  if (editingId.value === id) editingId.value = null
+  await remove(id)
 }
 </script>
 
@@ -79,13 +110,30 @@ async function submitReply(parentId) {
       <li v-for="comment in comments" :key="comment.id">
         <!-- 답글은 로그인한 사용자만, 삭제되지 않은 최상위 댓글에만 단다 (대댓글에는 답글 없음) -->
         <CommentItem
+          v-model:draft="editText"
           :comment="comment"
           :can-reply="auth.isLoggedIn && !comment.deleted"
+          :editing="editingId === comment.id"
+          :busy="submitting"
           @reply="toggleReply(comment.id)"
+          @edit="startEdit(comment)"
+          @save="saveEdit(comment.id)"
+          @cancel-edit="editingId = null"
+          @delete="onDelete(comment.id)"
         />
         <ul v-if="comment.replies?.length" class="list">
           <li v-for="reply in comment.replies" :key="reply.id">
-            <CommentItem :comment="reply" reply />
+            <CommentItem
+              v-model:draft="editText"
+              :comment="reply"
+              reply
+              :editing="editingId === reply.id"
+              :busy="submitting"
+              @edit="startEdit(reply)"
+              @save="saveEdit(reply.id)"
+              @cancel-edit="editingId = null"
+              @delete="onDelete(reply.id)"
+            />
           </li>
         </ul>
         <CommentForm

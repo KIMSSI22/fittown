@@ -1,12 +1,16 @@
 <script setup>
+import CommentForm from '@/components/board/CommentForm.vue'
 import { formatDateTime } from '@/utils/boardFormat'
 
 defineProps({
   comment: { type: Object, required: true },
   reply: { type: Boolean, default: false }, // 대댓글이면 들여 쓴다
   canReply: { type: Boolean, default: false }, // [답글 달기] 버튼을 보일지
+  editing: { type: Boolean, default: false }, // 수정 중이면 내용 대신 입력창을 보인다
+  busy: { type: Boolean, default: false },
 })
-const emit = defineEmits(['reply'])
+const draft = defineModel('draft', { type: String, default: '' }) // 수정 입력창 내용
+const emit = defineEmits(['reply', 'edit', 'save', 'cancel-edit', 'delete'])
 </script>
 
 <template>
@@ -18,11 +22,35 @@ const emit = defineEmits(['reply'])
         <span v-if="comment.isPostAuthor" class="badge">작성자</span>
         <span class="time">{{ formatDateTime(comment.createdAt) }}</span>
       </div>
-      <!-- 일반 텍스트라 {{ }} 로만 출력한다 (v-html 금지). 줄바꿈은 pre-wrap 으로 살린다 -->
-      <p class="content">{{ comment.content }}</p>
-      <div v-if="canReply" class="actions">
-        <button type="button" @click="emit('reply')">답글 달기</button>
-      </div>
+      <CommentForm
+        v-if="editing"
+        v-model="draft"
+        :busy="busy"
+        submit-label="수정"
+        cancellable
+        autofocus
+        class="edit-form"
+        @submit="emit('save')"
+        @cancel="emit('cancel-edit')"
+      />
+      <template v-else>
+        <!-- 일반 텍스트라 {{ }} 로만 출력한다 (v-html 금지). 줄바꿈은 pre-wrap 으로 살린다 -->
+        <p class="content">{{ comment.content }}</p>
+        <!-- 수정/삭제 가능 여부는 서버가 계산해 준 값만 따른다 -->
+        <div v-if="canReply || comment.canEdit || comment.canDelete" class="actions">
+          <button v-if="canReply" type="button" @click="emit('reply')">답글 달기</button>
+          <button v-if="comment.canEdit" type="button" @click="emit('edit')">수정</button>
+          <button
+            v-if="comment.canDelete"
+            type="button"
+            class="danger"
+            :disabled="busy"
+            @click="emit('delete')"
+          >
+            삭제
+          </button>
+        </div>
+      </template>
     </template>
   </div>
 </template>
@@ -87,6 +115,16 @@ const emit = defineEmits(['reply'])
 }
 .actions button:hover {
   color: #4f46e5;
+}
+.actions button.danger:hover {
+  color: #dc2626;
+}
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.edit-form {
+  margin-top: 8px;
 }
 .deleted {
   margin: 0;
