@@ -1,6 +1,6 @@
 import { computed, ref, toValue } from 'vue'
 
-import { fetchComments } from '@/api/comments'
+import { createComment, fetchComments } from '@/api/comments'
 import { useToastStore } from '@/stores/toast'
 
 const PAGE_SIZE = 10
@@ -16,6 +16,7 @@ export function useComments(postId) {
   const page = ref(0) // 지금까지 불러온 마지막 페이지. 0 이면 아직 안 불러옴
   const hasNext = ref(false)
   const loading = ref(false)
+  const submitting = ref(false) // 작성, 수정, 삭제 요청 중
   let seq = 0 // 늦게 도착한 옛 응답을 버리기 위한 번호
 
   // 더보기 버튼에 보여 줄 남은 최상위 댓글 수
@@ -74,5 +75,31 @@ export function useComments(postId) {
     }
   }
 
-  return { comments, totalCount, hasNext, loading, remaining, reload, loadMore }
+  // 작성. 대댓글이면 parentId. 성공하면 true (입력창을 비울 수 있게)
+  async function create(content, parentId = null) {
+    if (submitting.value) return false
+    submitting.value = true
+    try {
+      await createComment(toValue(postId), { content, parentId })
+      await reload({ all: true }) // 오래된 순이라 새 댓글은 맨 끝에 있다
+      return true
+    } catch (e) {
+      toast.show(e.message, 'error')
+      return false
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  return {
+    comments,
+    totalCount,
+    hasNext,
+    loading,
+    submitting,
+    remaining,
+    reload,
+    loadMore,
+    create,
+  }
 }
