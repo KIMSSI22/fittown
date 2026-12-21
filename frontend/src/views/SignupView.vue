@@ -1,9 +1,19 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { signup } from '@/api/auth'
+import { checkLoginId, checkNickname, signup } from '@/api/auth'
+import { useDuplicateCheck } from '@/composables/useDuplicateCheck'
 import { useToastStore } from '@/stores/toast'
+import {
+  LOGIN_ID_MESSAGE,
+  LOGIN_ID_RE,
+  NICKNAME_MESSAGE,
+  PASSWORD_MESSAGE,
+  PASSWORD_PLACEHOLDER,
+  PASSWORD_RE,
+  isValidNickname,
+} from '@/utils/authRules'
 
 const router = useRouter()
 const toast = useToastStore()
@@ -19,20 +29,50 @@ const errors = reactive({ nickname: '', loginId: '', password: '', passwordConfi
 const serverError = ref('')
 const loading = ref(false)
 
-// 백엔드 SignupRequest 규칙과 맞춘 값이다.
-const LOGIN_ID_RE = /^[a-zA-Z0-9_]{4,20}$/
-const PASSWORD_RE = /^[\x21-\x7E]{8,50}$/ // 영문, 숫자, 특수문자만. 한글과 공백은 불가
+const nicknameCheck = useDuplicateCheck(checkNickname, {
+  available: '사용할 수 있는 닉네임이에요',
+  taken: '이미 사용 중인 닉네임이에요',
+  required: '닉네임 중복 확인을 해 주세요',
+})
+const loginIdCheck = useDuplicateCheck(checkLoginId, {
+  available: '사용할 수 있는 아이디예요',
+  taken: '이미 사용 중인 아이디예요',
+  required: '아이디 중복 확인을 해 주세요',
+})
+
+// 확인한 뒤 값을 바꾸면 다시 확인해야 한다
+watch(
+  () => form.nickname,
+  () => nicknameCheck.reset(),
+)
+watch(
+  () => form.loginId,
+  () => loginIdCheck.reset(),
+)
+
+function nicknameFormatError() {
+  return isValidNickname(form.nickname) ? '' : NICKNAME_MESSAGE
+}
+
+function loginIdFormatError() {
+  return LOGIN_ID_RE.test(form.loginId.trim()) ? '' : LOGIN_ID_MESSAGE
+}
+
+// [중복 확인]은 형식이 맞을 때만 서버에 묻는다
+function onCheckNickname() {
+  errors.nickname = nicknameFormatError()
+  if (!errors.nickname) nicknameCheck.check(form.nickname.trim())
+}
+
+function onCheckLoginId() {
+  errors.loginId = loginIdFormatError()
+  if (!errors.loginId) loginIdCheck.check(form.loginId.trim())
+}
 
 function validate() {
-  const nickname = form.nickname.trim()
-  errors.nickname =
-    nickname.length >= 2 && nickname.length <= 20 ? '' : '닉네임은 2~20자로 입력해 주세요'
-  errors.loginId = LOGIN_ID_RE.test(form.loginId.trim())
-    ? ''
-    : '아이디는 영문, 숫자, _ 로 4~20자여야 합니다'
-  errors.password = PASSWORD_RE.test(form.password)
-    ? ''
-    : '비밀번호는 영문, 숫자, 특수문자로 8~50자여야 합니다 (한글, 공백 불가)'
+  errors.nickname = nicknameFormatError() || nicknameCheck.submitError(form.nickname.trim())
+  errors.loginId = loginIdFormatError() || loginIdCheck.submitError(form.loginId.trim())
+  errors.password = PASSWORD_RE.test(form.password) ? '' : PASSWORD_MESSAGE
   errors.passwordConfirm = form.password === form.passwordConfirm ? '' : '비밀번호가 일치하지 않습니다'
   return Object.values(errors).every((message) => message === '')
 }
@@ -51,6 +91,7 @@ async function onSubmit() {
       email: form.email.trim() || undefined, // 비워 두면 항목 자체를 보내지 않는다
     })
   } catch (e) {
+    // 확인한 뒤 다른 사람이 먼저 가입한 경우에도 서버가 409로 막아 준다
     serverError.value = e.message ?? '회원가입에 실패했습니다'
     return
   } finally {
@@ -68,21 +109,53 @@ async function onSubmit() {
 
       <div class="field">
         <label for="nickname"><span class="req">*</span>닉네임</label>
-        <input id="nickname" v-model="form.nickname" type="text" maxlength="20" autocomplete="nickname" />
+        <div class="row">
+          <input
+            id="nickname"
+            v-model="form.nickname"
+            type="text"
+            maxlength="20"
+            autocomplete="nickname"
+          />
+          <button
+            type="button"
+            class="dup-check"
+            :disabled="nicknameCheck.checking || nicknameCheck.isChecked(form.nickname.trim())"
+            @click="onCheckNickname"
+          >
+            중복 확인
+          </button>
+        </div>
         <p v-if="errors.nickname" class="error">{{ errors.nickname }}</p>
+        <p v-else-if="nicknameCheck.result" :class="nicknameCheck.result">
+          {{ nicknameCheck.message }}
+        </p>
       </div>
 
       <div class="field">
         <label for="loginId"><span class="req">*</span>아이디</label>
-        <input
-          id="loginId"
-          v-model="form.loginId"
-          type="text"
-          maxlength="20"
-          placeholder="4~20자 영문, 숫자"
-          autocomplete="username"
-        />
+        <div class="row">
+          <input
+            id="loginId"
+            v-model="form.loginId"
+            type="text"
+            maxlength="20"
+            placeholder="4~20자 영문, 숫자, _"
+            autocomplete="username"
+          />
+          <button
+            type="button"
+            class="dup-check"
+            :disabled="loginIdCheck.checking || loginIdCheck.isChecked(form.loginId.trim())"
+            @click="onCheckLoginId"
+          >
+            중복 확인
+          </button>
+        </div>
         <p v-if="errors.loginId" class="error">{{ errors.loginId }}</p>
+        <p v-else-if="loginIdCheck.result" :class="loginIdCheck.result">
+          {{ loginIdCheck.message }}
+        </p>
       </div>
 
       <div class="field">
@@ -92,7 +165,7 @@ async function onSubmit() {
           v-model="form.password"
           type="password"
           maxlength="50"
-          placeholder="8~50자, 영문·숫자·특수문자"
+          :placeholder="PASSWORD_PLACEHOLDER"
           autocomplete="new-password"
         />
         <p v-if="errors.password" class="error">{{ errors.password }}</p>
@@ -155,10 +228,26 @@ input {
   border: 1px solid #d1d5db;
   border-radius: 4px;
 }
-.error {
+.row {
+  display: flex;
+  gap: 6px;
+}
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+.error,
+.taken,
+.available {
   margin: 0;
-  color: #dc2626;
   font-size: 12px;
+}
+.error,
+.taken {
+  color: #dc2626;
+}
+.available {
+  color: #16a34a;
 }
 button {
   margin-top: 4px;
@@ -172,5 +261,14 @@ button {
 button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.dup-check {
+  margin-top: 0;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  white-space: nowrap;
 }
 </style>

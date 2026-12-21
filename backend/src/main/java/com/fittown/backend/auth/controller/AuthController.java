@@ -5,6 +5,7 @@ import com.fittown.backend.auth.dto.LoginResponse;
 import com.fittown.backend.auth.dto.LoginResult;
 import com.fittown.backend.auth.dto.SignupRequest;
 import com.fittown.backend.auth.dto.SignupResponse;
+import com.fittown.backend.auth.dto.AvailabilityResponse;
 import com.fittown.backend.auth.jwt.RefreshCookieFactory;
 import com.fittown.backend.auth.service.AuthService;
 import com.fittown.backend.auth.service.RefreshTokenService;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,6 +39,17 @@ public class AuthController {
     @PostMapping("/signup")
     public ResponseEntity<SignupResponse> signup(@Valid @RequestBody SignupRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signup(request));
+    }
+
+    // 중복 확인 (로그인 없이 호출). 형식이 틀리면 400
+    @GetMapping("/check-login-id")
+    public AvailabilityResponse checkLoginId(@RequestParam String loginId) {
+        return authService.checkLoginId(loginId);
+    }
+
+    @GetMapping("/check-nickname")
+    public AvailabilityResponse checkNickname(@RequestParam String nickname) {
+        return authService.checkNickname(nickname);
     }
 
     @PostMapping("/login")

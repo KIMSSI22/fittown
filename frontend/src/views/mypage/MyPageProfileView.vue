@@ -1,10 +1,19 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { checkNickname } from '@/api/auth'
 import WithdrawModal from '@/components/mypage/WithdrawModal.vue'
+import { useDuplicateCheck } from '@/composables/useDuplicateCheck'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
+import {
+  NICKNAME_MESSAGE,
+  PASSWORD_MESSAGE,
+  PASSWORD_PLACEHOLDER,
+  PASSWORD_RE,
+  isValidNickname,
+} from '@/utils/authRules'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -24,19 +33,37 @@ const serverError = ref('')
 const loading = ref(false)
 const showWithdraw = ref(false)
 
-// 백엔드 UpdateMeRequest 규칙과 맞춘 값이다. (가입 화면과 같다)
-const PASSWORD_RE = /^[\x21-\x7E]{8,50}$/
+const nicknameCheck = useDuplicateCheck(checkNickname, {
+  available: '사용할 수 있는 닉네임이에요',
+  taken: '이미 사용 중인 닉네임이에요',
+  required: '닉네임 중복 확인을 해 주세요',
+})
+watch(
+  () => form.nickname,
+  () => nicknameCheck.reset(),
+)
+
+// 지금 내 닉네임 그대로면 중복 확인이 필요 없다
+function isMyNickname() {
+  return form.nickname.trim() === auth.user.nickname
+}
+
+function nicknameFormatError() {
+  return isValidNickname(form.nickname) ? '' : NICKNAME_MESSAGE
+}
+
+function onCheckNickname() {
+  errors.nickname = nicknameFormatError()
+  if (!errors.nickname) nicknameCheck.check(form.nickname.trim())
+}
 
 function validate() {
-  const nickname = form.nickname.trim()
   errors.nickname =
-    nickname.length >= 2 && nickname.length <= 20 ? '' : '닉네임은 2~20자로 입력해 주세요'
+    nicknameFormatError() || (isMyNickname() ? '' : nicknameCheck.submitError(form.nickname.trim()))
   errors.currentPassword = form.currentPassword ? '' : '현재 비밀번호를 입력해 주세요'
 
   if (form.changePassword) {
-    errors.newPassword = PASSWORD_RE.test(form.newPassword)
-      ? ''
-      : '비밀번호는 영문, 숫자, 특수문자로 8~50자여야 합니다 (한글, 공백 불가)'
+    errors.newPassword = PASSWORD_RE.test(form.newPassword) ? '' : PASSWORD_MESSAGE
     errors.newPasswordConfirm =
       form.newPassword === form.newPasswordConfirm ? '' : '비밀번호가 일치하지 않습니다'
   } else {
@@ -109,8 +136,25 @@ async function onWithdrawDone() {
       <fieldset :disabled="!auth.user.hasPassword || loading">
         <div class="field">
           <label for="nickname"><span class="req">*</span>닉네임</label>
-          <input id="nickname" v-model="form.nickname" type="text" maxlength="20" />
+          <div class="row">
+            <input id="nickname" v-model="form.nickname" type="text" maxlength="20" />
+            <button
+              type="button"
+              class="dup-check"
+              :disabled="
+                nicknameCheck.checking ||
+                isMyNickname() ||
+                nicknameCheck.isChecked(form.nickname.trim())
+              "
+              @click="onCheckNickname"
+            >
+              중복 확인
+            </button>
+          </div>
           <p v-if="errors.nickname" class="error">{{ errors.nickname }}</p>
+          <p v-else-if="nicknameCheck.result" :class="nicknameCheck.result">
+            {{ nicknameCheck.message }}
+          </p>
         </div>
 
         <div class="field">
@@ -147,7 +191,7 @@ async function onWithdrawDone() {
               v-model="form.newPassword"
               type="password"
               maxlength="50"
-              placeholder="8~50자, 영문·숫자·특수문자"
+              :placeholder="PASSWORD_PLACEHOLDER"
               autocomplete="new-password"
             />
             <p v-if="errors.newPassword" class="error">{{ errors.newPassword }}</p>
@@ -239,10 +283,40 @@ input[readonly] {
   font-size: 13px;
   color: #374151;
 }
-.error {
+.row {
+  display: flex;
+  gap: 6px;
+}
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+.dup-check {
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dup-check:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.error,
+.taken,
+.available {
   margin: 4px 0 0;
-  color: #dc2626;
   font-size: 12px;
+}
+.error,
+.taken {
+  color: #dc2626;
+}
+.available {
+  color: #16a34a;
 }
 .actions {
   display: flex;
