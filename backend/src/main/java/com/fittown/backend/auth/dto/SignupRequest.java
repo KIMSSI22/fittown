@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 public record SignupRequest(
         @NotBlank
         @Size(min = 4, max = 20)
-        @Pattern(regexp = AuthRules.PASSWORD_REGEXP, message = AuthRules.PASSWORD_MESSAGE)
+        @Pattern(regexp = AuthRules.LOGIN_ID_REGEXP, message = AuthRules.LOGIN_ID_MESSAGE)
         String loginId,
 
         // BCrypt 는 72바이트까지만 반영하고 한글은 글자당 3바이트라서, 영문/숫자/특수문자만 허용한다
