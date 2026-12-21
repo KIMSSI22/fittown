@@ -6,6 +6,8 @@ import WithdrawModal from '@/components/mypage/WithdrawModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 
+import { PASSWORD_MESSAGE, PASSWORD_PLACEHOLDER, PASSWORD_RE } from '@/utils/authRules'
+
 const auth = useAuthStore()
 const toast = useToastStore()
 const router = useRouter()
@@ -24,9 +26,6 @@ const serverError = ref('')
 const loading = ref(false)
 const showWithdraw = ref(false)
 
-// 백엔드 UpdateMeRequest 규칙과 맞춘 값이다. (가입 화면과 같다)
-const PASSWORD_RE = /^[\x21-\x7E]{8,50}$/
-
 function validate() {
   const nickname = form.nickname.trim()
   errors.nickname =
@@ -34,9 +33,7 @@ function validate() {
   errors.currentPassword = form.currentPassword ? '' : '현재 비밀번호를 입력해 주세요'
 
   if (form.changePassword) {
-    errors.newPassword = PASSWORD_RE.test(form.newPassword)
-      ? ''
-      : '비밀번호는 영문, 숫자, 특수문자로 8~50자여야 합니다 (한글, 공백 불가)'
+    errors.newPassword = PASSWORD_RE.test(form.newPassword) ? '' : PASSWORD_MESSAGE
     errors.newPasswordConfirm =
       form.newPassword === form.newPasswordConfirm ? '' : '비밀번호가 일치하지 않습니다'
   } else {
@@ -147,7 +144,7 @@ async function onWithdrawDone() {
               v-model="form.newPassword"
               type="password"
               maxlength="50"
-              placeholder="8~50자, 영문·숫자·특수문자"
+              :placeholder="PASSWORD_PLACEHOLDER"
               autocomplete="new-password"
             />
             <p v-if="errors.newPassword" class="error">{{ errors.newPassword }}</p>

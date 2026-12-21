@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { signup } from '@/api/auth'
 import { useToastStore } from '@/stores/toast'
 
+import { PASSWORD_MESSAGE, PASSWORD_PLACEHOLDER, PASSWORD_RE } from '@/utils/authRules'
+
 const router = useRouter()
 const toast = useToastStore()
 
@@ -21,7 +23,6 @@ const loading = ref(false)
 
 // 백엔드 SignupRequest 규칙과 맞춘 값이다.
 const LOGIN_ID_RE = /^[a-zA-Z0-9_]{4,20}$/
-const PASSWORD_RE = /^[\x21-\x7E]{8,50}$/ // 영문, 숫자, 특수문자만. 한글과 공백은 불가
 
 function validate() {
   const nickname = form.nickname.trim()
@@ -30,9 +31,7 @@ function validate() {
   errors.loginId = LOGIN_ID_RE.test(form.loginId.trim())
     ? ''
     : '아이디는 영문, 숫자, _ 로 4~20자여야 합니다'
-  errors.password = PASSWORD_RE.test(form.password)
-    ? ''
-    : '비밀번호는 영문, 숫자, 특수문자로 8~50자여야 합니다 (한글, 공백 불가)'
+  errors.password = PASSWORD_RE.test(form.password) ? '' : PASSWORD_MESSAGE
   errors.passwordConfirm = form.password === form.passwordConfirm ? '' : '비밀번호가 일치하지 않습니다'
   return Object.values(errors).every((message) => message === '')
 }
@@ -92,7 +91,7 @@ async function onSubmit() {
           v-model="form.password"
           type="password"
           maxlength="50"
-          placeholder="8~50자, 영문·숫자·특수문자"
+          :placeholder="PASSWORD_PLACEHOLDER"
           autocomplete="new-password"
         />
         <p v-if="errors.password" class="error">{{ errors.password }}</p>
