@@ -7,6 +7,7 @@ import { DEFAULT_WEIGHTS } from '@/constants/weights'
 import { storeToRefs } from 'pinia'
 import { useWeightsStore } from '@/stores/weights'
 import WeightsInput from '@/components/weights/WeightsInput.vue'
+import MyWeightsActions from '@/components/weights/MyWeightsActions.vue'
 
 // 부모가 로딩·오류 상태를 내려주고, 추천받기를 누르면 조건을 올려보낸다
 defineProps({
@@ -147,6 +148,7 @@ function submit() {
     </div>
 
     <WeightsInput v-model="weights" :disabled="loading || nlLoading" />
+    <MyWeightsActions :disabled="loading || nlLoading" />
 
     <p v-if="error || loadError" class="error">{{ error || loadError }}</p>
     <button type="submit" class="submit" :disabled="!sidoCode || loading || nlLoading">

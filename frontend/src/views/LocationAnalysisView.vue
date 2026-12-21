@@ -17,6 +17,7 @@ import { useWeightsStore } from '@/stores/weights'
 import { useLocationAnalysis } from '@/composables/useLocationAnalysis'
 import { useLocationCompare } from '@/composables/useLocationCompare'
 import { useAuthStore } from '@/stores/auth'
+import MyWeightsActions from '@/components/weights/MyWeightsActions.vue'
 
 const map = shallowRef(null)
 const { weights } = storeToRefs(useWeightsStore())
@@ -83,6 +84,9 @@ const regionListOpen = listOpen('region')
       <details class="weights">
         <summary>중요도 설정</summary>
         <WeightsInput v-model="weights" />
+        <div class="my-weights-actions">
+          <MyWeightsActions />
+        </div>
       </details>
     </template>
 
@@ -118,5 +122,8 @@ const regionListOpen = listOpen('region')
   margin-bottom: 8px;
   cursor: pointer;
   font-size: 14px;
+}
+.my-weights-actions {
+  margin-top: 12px;
 }
 </style>
