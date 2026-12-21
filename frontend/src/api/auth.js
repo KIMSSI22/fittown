@@ -10,6 +10,17 @@ export async function signup({ loginId, password, nickname, email }) {
   return data
 }
 
+// 중복 확인. 사용할 수 있으면 true
+export async function checkLoginId(loginId) {
+  const { data } = await http.get('/auth/check-login-id', { params: { loginId }, ...NO_REFRESH })
+  return data.available
+}
+
+export async function checkNickname(nickname) {
+  const { data } = await http.get('/auth/check-nickname', { params: { nickname }, ...NO_REFRESH })
+  return data.available
+}
+
 export async function login(loginId, password) {
   const { data } = await http.post('/auth/login', { loginId, password }, NO_REFRESH)
   setAccessToken(data.accessToken)
