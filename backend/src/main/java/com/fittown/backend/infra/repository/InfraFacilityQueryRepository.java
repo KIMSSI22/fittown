@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 public class InfraFacilityQueryRepository {
 
     // && 는 사각형 겹침 검사라 GIST 인덱스(sp_facility_location)를 탄다.
-    // 지도 필터에 노출되는 카테고리(is_filter_visible)만 조회한다. POLICE 는 제외된다.
+    // 지도 필터에 노출되는 카테고리(is_filter_visible)만 조회한다.
     private static final String SQL = """
             SELECT f.id, f.category_code, f.name, f.address,
                    ST_Y(f.location) AS lat, ST_X(f.location) AS lng

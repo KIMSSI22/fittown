@@ -1,7 +1,7 @@
 <script setup>
 import { INFRA_CATEGORIES } from '@/constants/infra'
 
-// v-model 로 선택된 카테고리 코드 배열을 주고받는다. 예: ['CONVENIENCE', 'CCTV']
+// v-model 로 선택된 카테고리 코드 배열을 주고받는다. 예: ['CONVENIENCE', 'POLICE']
 const selected = defineModel({ type: Array, default: () => [] })
 
 function toggle(code) {
