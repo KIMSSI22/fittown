@@ -48,11 +48,18 @@ export const DATA_SOURCES = [
     url: 'https://www.data.go.kr',
   },
   {
-    item: 'CCTV 위치 보정',
+    item: '지구대, 파출소',
+    name: '전국 지구대 파출소 주소 현황',
+    provider: '경찰청',
+    date: '2025-12-31',
+    url: 'https://www.data.go.kr',
+  },
+  {
+    item: '위치 보정',
     name: '도로명주소 위치정보요약DB',
     provider: '행정안전부 (도로명주소 개발자센터)',
-    date: '',
-    note: '원본에 위치가 없는 대덕구 CCTV 일부를 도로명주소로 찾아 보정',
+    date: '2026-12-14',
+    note: '원본에 위치가 없는 대덕구 CCTV 일부와 지구대, 파출소의 위치를 도로명주소로 찾아 보정',
     url: 'https://business.juso.go.kr',
   },
 ]
