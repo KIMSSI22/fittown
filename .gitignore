@@ -4,6 +4,7 @@ application-secret.yaml
 .env
 .env.local
 .env.*.local
+*.dump
 
 # ===== Backend (Spring Boot / Gradle) =====
 .gradle/
