@@ -68,6 +68,7 @@ class LocationCompareServiceTest {
         String text = sent.getValue().toString();
         assertThat(text).doesNotContain("회사 근처", "자취방 후보", "36.33", "127.43", "중앙동", "GS25");
         assertThat(sent.getValue().a().safetyGrade()).isEqualTo("중");
+        assertThat(sent.getValue().a().policeCountWithin500m()).isEqualTo(1);
     }
 
     @Test
@@ -98,6 +99,6 @@ class LocationCompareServiceTest {
         CategoryAnalysis convenience = new CategoryAnalysis("CONVENIENCE", "편의점", 4,
                 new NearestFacility(10L, "GS25", 36.333, 127.434), 120, DistanceType.WALK, false, 90);
         return new LocationAnalyzeResponse(36.3328, 127.4342, "3011051500", "중앙동",
-                List.of(convenience), new SafetyResult(12, SafetyGrade.MID, 60), total);
+                List.of(convenience), new SafetyResult(12, 1, SafetyGrade.MID, 60), total);
     }
 }

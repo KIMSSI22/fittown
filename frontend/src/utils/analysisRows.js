@@ -23,7 +23,7 @@ export function analysisRows(result) {
         key: code,
         label: '안전수준',
         value: GRADE_LABEL[s.grade],
-        note: `CCTV ${s.cctvCountWithin500m}대`,
+        note: `CCTV ${s.cctvCountWithin500m}대 · 경찰 ${s.policeCountWithin500m}곳`,
         score: s.score,
       }
     }

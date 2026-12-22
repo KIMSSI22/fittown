@@ -58,6 +58,7 @@ public class ClaudeAiService implements AiService {
             - 주어진 숫자만 쓴다. 가게 이름, 교통편, 집값, 소음처럼 주어지지 않은 내용은 지어내지 않는다.
             - 위치는 "위치 1", "위치 2"라고만 부른다.
             - 거리는 가장 가까운 시설까지의 거리다. "2km 이상"은 걸어가기 어렵다는 뜻이다.
+            - 안전 수준은 반경 500m 안 CCTV 수에 지구대·파출소 수를 더해 정한 등급이다. 반경 500m 안에 지구대·파출소가 없다고 가까이에 없다는 뜻은 아니다.
             - 존댓말(~습니다)로 쓴다.
             """;
 
@@ -181,6 +182,7 @@ public class ClaudeAiService implements AiService {
                     .append(", 점수 ").append(c.score()).append('\n');
         }
         sb.append("안전: 반경 500m 안 CCTV ").append(side.cctvCountWithin500m()).append("대")
+                .append(", 지구대·파출소 ").append(side.policeCountWithin500m()).append("곳")
                 .append(", 안전 수준 ").append(side.safetyGrade()).append('\n');
         sb.append("</").append(tag).append(">\n");
     }

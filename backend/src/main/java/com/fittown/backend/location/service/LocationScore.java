@@ -15,6 +15,9 @@ public final class LocationScore {
     static final int HIGH_CCTV = 24;
     static final int MID_CCTV = 5;
 
+    /** 500m 안 지구대·파출소 1곳은 CCTV 이 개수만큼으로 센다 */
+    static final int POLICE_AS_CCTV = 3;
+
     /** 중요도를 보내지 않았을 때 (모두 2, 중) */
     public static final Weights DEFAULT_WEIGHTS = new Weights(2, 2, 2, 2, 2, 2);
 
@@ -31,8 +34,13 @@ public final class LocationScore {
         return 0;
     }
 
+    /** 안전수준을 정하는 데 쓰는 수 = CCTV 수 + 경찰 수 × POLICE_AS_CCTV */
+    public static int effectiveCctv(int cctvCount, int policeCount) {
+        return cctvCount + POLICE_AS_CCTV * policeCount;
+    }
+
     /**
-     * 500m 안 CCTV 수 → 안전수준.
+     * 500m 안 CCTV 수(경찰은 effectiveCctv 로 환산해서 더한 수) → 안전수준.
      * 기준은 대전 정류장 2,619곳 주변 CCTV 수의 분포 (하위 33% 4개, 상위 34% 24개 이상)로 정했다
      */
     public static SafetyGrade safetyGrade(int cctvCount) {

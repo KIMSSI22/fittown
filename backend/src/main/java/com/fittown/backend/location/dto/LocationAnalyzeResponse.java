@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * 위치 분석 결과.
  *
- * @param categories 편의점, 정류장, 병원, 공원, 음식점 순서 (CCTV 는 safety 로 따로)
+ * @param categories 편의점, 정류장, 병원, 공원, 음식점 순서 (CCTV 와 경찰은 safety 로 따로)
  * @param totalScore 중요도로 가중 평균한 총점 (0~100)
  */
 public record LocationAnalyzeResponse(
@@ -40,8 +40,11 @@ public record LocationAnalyzeResponse(
 
     public enum DistanceType { WALK, STRAIGHT }
 
-    /** @param grade HIGH(상), MID(중), LOW(하) */
-    public record SafetyResult(int cctvCountWithin500m, SafetyGrade grade, int score) {
+    /**
+     * @param policeCountWithin500m 500m 안 지구대·파출소 수 (안전수준 계산에서 CCTV 3대로 센다)
+     * @param grade                 HIGH(상), MID(중), LOW(하)
+     */
+    public record SafetyResult(int cctvCountWithin500m, int policeCountWithin500m, SafetyGrade grade, int score) {
     }
 
     public enum SafetyGrade { HIGH, MID, LOW }
