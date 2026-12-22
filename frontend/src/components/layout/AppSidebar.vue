@@ -27,7 +27,7 @@ function onTabClick(tab) {
     <RouterLink v-for="tab in tabs" :key="tab.to" :to="tab.to" class="tab" @click="onTabClick(tab)">
       {{ tab.label }}
     </RouterLink>
-
+    <RouterLink to="/sources" class="tab sources">데이터 출처</RouterLink>
     <div class="account">
       <template v-if="auth.ready">
         <template v-if="auth.isLoggedIn">
@@ -67,11 +67,18 @@ function onTabClick(tab) {
   color: #4f46e5;
   font-weight: 600;
 }
-.account {
+.sources {
   margin-top: auto;
+  font-size: 11px;
+  color: #6b7280;
+}
+.account {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
 }
 .nickname {
   padding: 0 4px;
