@@ -73,6 +73,22 @@ class RouteServiceTest {
     }
 
     @Test
+    void 경로_주변_경찰은_안전_점수에_더해져_안전_우선_선택에_영향을_준다() {
+        // CCTV 와 큰길이 없어 기본 점수는 모두 0점. 경찰 2곳이 있는 경로만 10점이 된다
+        stub(WalkOption.RECOMMEND, route(900, 1), 0);
+        stub(WalkOption.MAIN_ROAD, route(1200, 2), 0, 2);
+        stub(WalkOption.SHORTEST, route(800, 3), 0);
+        stub(WalkOption.NO_STAIRS, route(950, 4), 0);
+
+        RouteCard safe = service.search(REQUEST).routes().get(0);
+
+        assertThat(safe.distanceM()).isEqualTo(1200);   // 더 길어도 경찰 가산점으로 안전 점수가 가장 높다
+        assertThat(safe.policeCount()).isEqualTo(2);
+        assertThat(safe.polices()).hasSize(2);
+        assertThat(safe.safetyScore()).isEqualTo(10);
+    }
+
+    @Test
     void 출발지와_도착지가_너무_가까우면_TMAP을_부르지_않고_400() {
         RouteSearchRequest same = new RouteSearchRequest(36.3504, 127.3845, 36.3504, 127.3846);
 
@@ -93,9 +109,15 @@ class RouteServiceTest {
     }
 
     private void stub(WalkOption option, WalkRoute route, int cctvCount) {
+        stub(option, route, cctvCount, 0);
+    }
+
+    private void stub(WalkOption option, WalkRoute route, int cctvCount, int policeCount) {
         when(tmap.walkRoute(any(), any(), eq(option))).thenReturn(route);
         when(repository.findCctvsNear(route.path()))
                 .thenReturn(Collections.nCopies(cctvCount, new LatLng(36.35, 127.38)));
+        when(repository.findPoliceNear(route.path()))
+                .thenReturn(Collections.nCopies(policeCount, new LatLng(36.351, 127.381)));
     }
 
     /** 큰길·지하보도 없는 경로. id 로 첫 좌표를 바꿔 경로끼리 구분한다 */
