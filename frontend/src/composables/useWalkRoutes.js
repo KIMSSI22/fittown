@@ -11,7 +11,7 @@ const LINE_SELECTED = { strokeWeight: 7, strokeColor: '#2563eb', strokeOpacity: 
 const LINE_OTHER = { strokeWeight: 5, strokeColor: '#6b7280', strokeOpacity: 0.5, zIndex: 2 }
 
 /**
- * 도보 길찾기: 출발·도착 핀, 경로 3개, 고른 경로 주변 CCTV 표시.
+ * 도보 길찾기: 출발·도착 핀, 경로 3개, 고른 경로 주변 CCTV와 경찰 표시.
  * 출발·도착은 사용자가 지도를 누르거나 저장된 위치에서 고른 좌표만 쓴다. (검색 결과에 핀을 찍지 않는다)
  * 경로 좌표는 TMAP 결과라 화면에만 그리고 저장하지 않는다.
  */
@@ -55,6 +55,7 @@ export function useWalkRoutes(map) {
   const pins = { start: null, end: null } // { marker, label }
   let lines = [] // { type, polyline }
   let cctvMarks = []
+  let policeMarks = []
 
   function removePin(which) {
     pins[which]?.marker.setMap(null)
@@ -87,6 +88,8 @@ export function useWalkRoutes(map) {
     lines = []
     cctvMarks.forEach((m) => m.setMap(null))
     cctvMarks = []
+    policeMarks.forEach((m) => m.setMap(null))
+    policeMarks = []
   }
 
   function toPath(points) {
@@ -94,7 +97,7 @@ export function useWalkRoutes(map) {
     return points.map((p) => new kakao.maps.LatLng(p.lat, p.lng))
   }
 
-  // 고른 경로는 파란색으로 맨 위에, 나머지는 회색으로 그리고 고른 경로 주변 CCTV 를 점으로 찍는다
+  // 고른 경로는 파란색으로 맨 위에, 나머지는 회색으로 그리고 고른 경로 주변 CCTV 와 경찰을 표시한다
   function drawRoutes() {
     clearLines()
     if (!map.value) return
@@ -111,6 +114,7 @@ export function useWalkRoutes(map) {
     }
 
     const selected = routes.value.find((r) => r.type === selectedType.value)
+
     for (const c of selected?.cctvs ?? []) {
       const dot = document.createElement('div')
       dot.title = 'CCTV'
@@ -122,6 +126,25 @@ export function useWalkRoutes(map) {
           position: new kakao.maps.LatLng(c.lat, c.lng),
           content: dot,
           zIndex: 4,
+          map: map.value,
+        }),
+      )
+    }
+
+    // 경찰은 CCTV 점과 구별되게 청록색 네모에 '경' 글자로 표시한다
+    for (const p of selected?.polices ?? []) {
+      const mark = document.createElement('div')
+      mark.title = '경찰'
+      mark.textContent = '경'
+      mark.style.cssText =
+        'width:18px;height:18px;border:2px solid #fff;border-radius:4px;background:#0d9488;' +
+        'color:#fff;font-size:10px;font-weight:700;line-height:18px;text-align:center;' +
+        'box-shadow:0 0 2px rgba(0,0,0,.5)'
+      policeMarks.push(
+        new kakao.maps.CustomOverlay({
+          position: new kakao.maps.LatLng(p.lat, p.lng),
+          content: mark,
+          zIndex: 5,
           map: map.value,
         }),
       )

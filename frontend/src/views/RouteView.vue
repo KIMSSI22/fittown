@@ -29,8 +29,8 @@ const { start, end, picking, routes, selectedType, loading, canSearch, setPoint,
         @search="search"
       />
       <p class="note">
-        안전 우선은 경로 30m 안의 CCTV 밀도와 큰길 비율로 고른 경로예요. 주황색 점이 고른 경로 주변
-        CCTV예요.
+        안전 우선은 경로 30m 안의 CCTV 밀도와 큰길 비율에, 경로 200m 안의 경찰을 더해 고른 경로예요.
+        주황색 점은 CCTV, 청록색 '경' 표시는 경찰이에요.
       </p>
     </template>
 
