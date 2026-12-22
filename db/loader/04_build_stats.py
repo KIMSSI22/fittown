@@ -1,5 +1,5 @@
 # data_versions 에 새 버전을 기록하고 region_infra_stats 를 다시 집계한다. (전체가 한 트랜잭션)
-# 사용: python db/loader/build_stats.py --stats-date 2026-12-12 --boundary-date 2026-10-01
+# 사용: python db/loader/04_build_stats.py --stats-date 2026-12-12 --boundary-date 2026-10-01
 import argparse
 import os
 
@@ -15,7 +15,8 @@ VALUES (%s, %s) RETURNING id
 CLEAR_SQL = "DELETE FROM region_infra_stats"
 
 # 동 x 카테고리 전체 조합을 만들어 시설이 0개인 곳도 0 으로 기록한다.
-# is_filter_visible = TRUE 인 6종(편의점, 정류장, 병원, 공원, 음식점, CCTV)만 집계. POLICE 는 길찾기 전용이라 제외.
+# infra_categories 의 모든 분류(편의점, 정류장, 병원, 공원, 음식점, CCTV, 경찰서)를 집계한다.
+# is_filter_visible 은 지도 필터 버튼에 보일지만 정하는 값이라 집계 대상과는 관계가 없다.
 STATS_SQL = """
 INSERT INTO region_infra_stats (adm_code, category_code, facility_count, density_per_km2)
 SELECT r.adm_code,
@@ -26,7 +27,7 @@ FROM regions r
 CROSS JOIN infra_categories c
 LEFT JOIN infra_facilities f
        ON f.adm_code = r.adm_code AND f.category_code = c.code
-WHERE r.is_active AND c.is_filter_visible
+WHERE r.is_active
 GROUP BY r.adm_code, r.area_km2, c.code
 """
 
