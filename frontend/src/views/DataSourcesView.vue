@@ -59,7 +59,7 @@ import { DATA_SOURCES, SERVICE_SOURCES } from '@/constants/dataSources'
         </tr>
       </tbody>
     </table>
-    <p class="desc">AI가 만든 설명은 참고용이며 틀릴 수 있습니다.</p>
+    <p class="desc">AI가 만든 리포트는 참고용이며 틀릴 수 있습니다.</p>
   </section>
 </template>
 

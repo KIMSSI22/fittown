@@ -38,6 +38,11 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     { path: '/signup', name: 'signup', component: () => import('@/views/SignupView.vue') },
     {
+      path: '/sources',
+      name: 'sources',
+      component: () => import('@/views/DataSourcesView.vue'),
+    },
+    {
       path: '/mypage',
       component: () => import('@/views/mypage/MyPageLayout.vue'),
       meta: { requiresAuth: true, hideAppSidebar: true },
