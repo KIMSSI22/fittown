@@ -42,3 +42,7 @@ desktop.ini
 
 # ===== 데이터 적재용 원본 파일 (용량이 커서 Git에 올리지 않음) =====
 db/data/
+
+# ===== Python (db/loader 실행 시 생기는 캐시) =====
+__pycache__/
+*.pyc
