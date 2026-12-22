@@ -72,14 +72,17 @@ public class RouteService {
 
     private Candidate candidate(WalkRoute route) {
         List<LatLng> cctvs = routeQueryRepository.findCctvsNear(route.path());
-        int score = RouteSafety.score(route.distanceM(), cctvs.size(), route.mainRoadM(), route.underpassCount());
-        return new Candidate(route, cctvs, score);
+        List<LatLng> polices = routeQueryRepository.findPoliceNear(route.path());
+        int base = RouteSafety.score(route.distanceM(), cctvs.size(), route.mainRoadM(), route.underpassCount());
+        int score = RouteSafety.addPolice(base, polices.size());
+        return new Candidate(route, cctvs, polices, score);
     }
 
     private static RouteCard card(RouteType type, Candidate c) {
         WalkRoute r = c.route();
         return new RouteCard(type, r.distanceM(), r.timeSec(), c.safetyScore(), c.cctvs().size(),
-                r.crosswalkCount(), r.stairsCount(), r.underpassCount(), r.path(), c.cctvs());
+                c.polices().size(), r.crosswalkCount(), r.stairsCount(), r.underpassCount(), r.path(),
+                c.cctvs(), c.polices());
     }
 
     /** 두 점 사이 직선거리 (m, 하버사인) */
@@ -93,6 +96,6 @@ public class RouteService {
         return 2 * r * Math.asin(Math.sqrt(h));
     }
 
-    private record Candidate(WalkRoute route, List<LatLng> cctvs, int safetyScore) {
+    private record Candidate(WalkRoute route, List<LatLng> cctvs, List<LatLng> polices, int safetyScore) {
     }
 }

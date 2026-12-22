@@ -66,8 +66,34 @@ class RegionScorerTest {
     }
 
     @Test
-    void 점수에_쓰지_않는_코드는_null() {
-        assertThat(ScoreCategory.fromCode("POLICE")).isNull();
+    void 경찰은_안전_점수에_가산점으로_반영된다() {
+        // CCTV 50점 + 경찰 2곳 가산점 10 = 안전 60점. 안전 가중치 3, 나머지 1 → 3*60 / (3+5) = 22.5
+        Map<ScoreCategory, CategoryStat> stats = Map.of(
+                ScoreCategory.CCTV, new CategoryStat(50, 37.5),
+                ScoreCategory.POLICE, new CategoryStat(2, 0));
+        Weights weights = new Weights(1, 1, 1, 1, 1, 3);
+        assertThat(scorer.score(stats, weights)).isCloseTo(22.5, within(0.001));
+    }
+
+    @Test
+    void 경찰은_가중_평균의_항목이_아니라서_가중치_합에_들어가지_않는다() {
+        // 편의점 100점, 안전은 CCTV 0 + 경찰 가산점 10 = 10점. 가중치 편의점 3, 나머지 1
+        // (3*100 + 1*10) / (3+5) = 38.75  (경찰 때문에 분모가 늘면 이 값이 달라진다)
+        Map<ScoreCategory, CategoryStat> stats = Map.of(
+                ScoreCategory.CONVENIENCE, new CategoryStat(35, 22),
+                ScoreCategory.POLICE, new CategoryStat(5, 5));
+        Weights weights = new Weights(3, 1, 1, 1, 1, 1);
+        assertThat(scorer.score(stats, weights)).isCloseTo(38.75, within(0.001));
+    }
+
+    @Test
+    void 모르는_코드는_null() {
+        assertThat(ScoreCategory.fromCode("UNKNOWN")).isNull();
         assertThat(ScoreCategory.fromCode("CCTV")).isEqualTo(ScoreCategory.CCTV);
+    }
+
+    @Test
+    void 경찰은_코드로_찾을_수_있다() {
+        assertThat(ScoreCategory.fromCode("POLICE")).isEqualTo(ScoreCategory.POLICE);
     }
 }

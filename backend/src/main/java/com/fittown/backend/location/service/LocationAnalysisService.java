@@ -35,10 +35,11 @@ public class LocationAnalysisService {
     /** 직선거리가 이 이하면 TMAP 을 부르지 않는다 (도보 거리와 차이가 거의 없음) */
     private static final int SKIP_TMAP_M = 50;
 
-    /** 화면 표시 순서. CCTV 는 거리 대신 안전수준으로 따로 계산 */
+    /** 화면 표시 순서. CCTV 와 경찰은 거리 대신 안전수준으로 따로 계산 */
     private static final List<String> DISTANCE_CATEGORIES =
             List.of("CONVENIENCE", "BUS_STOP", "HOSPITAL", "PARK", "RESTAURANT");
     private static final String CCTV = "CCTV";
+    private static final String POLICE = "POLICE";
 
     private final LocationQueryRepository repository;
     private final TmapClient tmapClient;
@@ -79,9 +80,11 @@ public class LocationAnalysisService {
         }
 
         CategoryRow cctv = rows.get(CCTV);
+        CategoryRow police = rows.get(POLICE);
         int cctvCount = cctv == null ? 0 : cctv.countWithin500m();
-        SafetyGrade grade = LocationScore.safetyGrade(cctvCount);
-        SafetyResult safety = new SafetyResult(cctvCount, grade, LocationScore.safetyScore(grade));
+        int policeCount = police == null ? 0 : police.countWithin500m();
+        SafetyGrade grade = LocationScore.safetyGrade(LocationScore.effectiveCctv(cctvCount, policeCount));
+        SafetyResult safety = new SafetyResult(cctvCount, policeCount, grade, LocationScore.safetyScore(grade));
 
         int total = LocationScore.totalScore(weights,
                 scoreOf(categories, "CONVENIENCE"), scoreOf(categories, "BUS_STOP"),

@@ -7,7 +7,7 @@ import http from './http'
  * @returns {Promise<Array<{
  *   admCode: string, sidoName: string, sigunguName: string, dongName: string,
  *   center: { lat: number, lng: number },
- *   facilityCounts: { convenience: number, busStop: number, hospital: number, park: number, restaurant: number, cctv: number },
+ *   facilityCounts: { convenience: number, busStop: number, hospital: number, park: number, restaurant: number, cctv: number, police: number },
  *   boundary: { type: string, coordinates: Array }
  * }>>}
  */

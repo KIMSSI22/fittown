@@ -8,6 +8,7 @@ import com.fittown.backend.region.dto.RegionCompareResponse.Item;
 import com.fittown.backend.region.dto.RegionCompareResponse.Safety;
 import com.fittown.backend.region.scoring.CategoryStat;
 import com.fittown.backend.region.scoring.RegionScorer;
+import com.fittown.backend.region.scoring.SafetyScore;
 import com.fittown.backend.region.scoring.ScoreCategory;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +40,8 @@ public class RegionCompareCalculator {
                        Map<ScoreCategory, CategoryStat> stats, Weights weights) {
         List<CategoryResult> categories = new ArrayList<>();
         for (ScoreCategory category : ScoreCategory.values()) {
-            if (category == ScoreCategory.CCTV) {
+            // 안전(CCTV)은 아래 Safety 로 따로, 경찰은 점수 항목이 아니라서 목록에서 뺀다
+            if (category == ScoreCategory.CCTV || !category.isScored()) {
                 continue;
             }
             CategoryStat stat = statOf(stats, category);
@@ -49,18 +51,20 @@ public class RegionCompareCalculator {
         }
 
         CategoryStat cctv = statOf(stats, ScoreCategory.CCTV);
-        int cctvScore = roundScore(ScoreCategory.CCTV, cctv);
-        Safety safety = new Safety(gradeOf(cctvScore), cctvScore, cctv.count(), round1(cctv.density()));
+        CategoryStat police = statOf(stats, ScoreCategory.POLICE);
+        int safetyScore = (int) Math.round(SafetyScore.score(stats));   // CCTV 점수 + 경찰 가산점
+        Safety safety = new Safety(gradeOf(safetyScore), safetyScore, cctv.count(), round1(cctv.density()),
+                police.count());
 
         int total = (int) Math.round(scorer.score(stats, weights));
         return new Item(admCode, sidoName, sigunguName, dongName, total, categories, safety);
     }
 
-    public static Grade gradeOf(int cctvScore) {
-        if (cctvScore >= GRADE_HIGH_MIN) {
+    public static Grade gradeOf(int safetyScore) {
+        if (safetyScore >= GRADE_HIGH_MIN) {
             return Grade.HIGH;
         }
-        return cctvScore >= GRADE_MID_MIN ? Grade.MID : Grade.LOW;
+        return safetyScore >= GRADE_MID_MIN ? Grade.MID : Grade.LOW;
     }
 
     /** 화면에 보이는 정수 점수끼리 비교한다. 같으면 TIE */
@@ -91,6 +95,7 @@ public class RegionCompareCalculator {
             case PARK -> "공원";
             case RESTAURANT -> "음식점";
             case CCTV -> "안전";
+            case POLICE -> "경찰서";
         };
     }
 }

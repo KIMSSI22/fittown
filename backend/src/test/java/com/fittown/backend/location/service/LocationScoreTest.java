@@ -31,6 +31,21 @@ class LocationScoreTest {
     }
 
     @Test
+    void 경찰_1곳은_CCTV_3대로_센다() {
+        assertEquals(5, effectiveCctv(2, 1));
+        assertEquals(6, effectiveCctv(0, 2));
+        assertEquals(12, effectiveCctv(12, 0));   // 경찰이 없으면 CCTV 수 그대로
+    }
+
+    @Test
+    void 경찰을_더하면_안전등급이_오를_수_있다() {
+        assertEquals(SafetyGrade.LOW, safetyGrade(effectiveCctv(1, 1)));    // 1 + 3 = 4
+        assertEquals(SafetyGrade.MID, safetyGrade(effectiveCctv(2, 1)));    // 2 + 3 = 5
+        assertEquals(SafetyGrade.MID, safetyGrade(effectiveCctv(20, 1)));   // 20 + 3 = 23
+        assertEquals(SafetyGrade.HIGH, safetyGrade(effectiveCctv(21, 1)));  // 21 + 3 = 24
+    }
+
+    @Test
     void 총점은_중요도로_가중평균() {
         // 점수: 편의점 100, 정류장 80, 병원 50, 공원 20, 음식점 0, 안전 60
         // 모두 2: 620 / 12 = 51.67 → 52

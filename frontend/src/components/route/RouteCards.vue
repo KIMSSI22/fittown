@@ -30,7 +30,8 @@ function distance(m) {
       <span class="title">{{ TITLE[route.type] }}</span>
       <span class="time">{{ minutes(route.timeSec) }}분</span>
       <span class="dist">{{ distance(route.distanceM) }}</span>
-      <span class="detail">주변 CCTV {{ route.cctvCount }}대 · 안전 {{ route.safetyScore }}점</span>
+      <span class="detail">안전 {{ route.safetyScore }}점</span>
+      <span class="detail">주변 CCTV {{ route.cctvCount }}대 · 경찰 {{ route.policeCount }}곳</span>
       <span class="detail">
         횡단보도 {{ route.crosswalkCount }} · 계단 {{ route.stairsCount }}
         <template v-if="route.underpassCount"> · 지하보도 {{ route.underpassCount }}</template>

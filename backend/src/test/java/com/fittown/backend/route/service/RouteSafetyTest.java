@@ -27,4 +27,18 @@ class RouteSafetyTest {
     void 거리가_0이면_0점() {
         assertThat(RouteSafety.score(0, 5, 0, 0)).isZero();
     }
+
+    @Test
+    void 경찰은_1곳_5점_2곳_이상_10점을_더한다() {
+        assertThat(RouteSafety.addPolice(50, 0)).isEqualTo(50);
+        assertThat(RouteSafety.addPolice(50, 1)).isEqualTo(55);
+        assertThat(RouteSafety.addPolice(50, 2)).isEqualTo(60);
+        assertThat(RouteSafety.addPolice(50, 5)).isEqualTo(60);
+    }
+
+    @Test
+    void 경찰을_더해도_100점을_넘지_않는다() {
+        assertThat(RouteSafety.addPolice(95, 2)).isEqualTo(100);
+        assertThat(RouteSafety.addPolice(100, 1)).isEqualTo(100);
+    }
 }

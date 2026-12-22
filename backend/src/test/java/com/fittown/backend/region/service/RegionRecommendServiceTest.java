@@ -1,6 +1,7 @@
 package com.fittown.backend.region.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -21,10 +22,13 @@ class RegionRecommendServiceTest {
     private final RegionStatQueryRepository repository = mock(RegionStatQueryRepository.class);
     private final RegionRecommendService service = new RegionRecommendService(repository, new RegionScorer());
 
-    /** 모든 카테고리가 같은 개수·밀도인 동 */
+    /** 점수 항목(편의점~CCTV)이 모두 같은 개수·밀도인 동. 경찰은 필요한 테스트에서 따로 넣는다 */
     private List<RegionStatRow> dong(String adm, int count, double density) {
         List<RegionStatRow> rows = new ArrayList<>();
         for (ScoreCategory c : ScoreCategory.values()) {
+            if (!c.isScored()) {
+                continue;
+            }
             rows.add(new RegionStatRow(adm, "테스트구", "동" + adm, c.name(), count, density));
         }
         return rows;
@@ -98,15 +102,41 @@ class RegionRecommendServiceTest {
     }
 
     @Test
-    void 점수에_쓰지_않는_카테고리_행이_섞여도_오류없이_무시한다() {
+    void 모르는_카테고리_행이_섞여도_오류없이_무시한다() {
         List<RegionStatRow> rows = dong("3011000001", 10, 10);
-        rows.add(new RegionStatRow("3011000001", "테스트구", "동3011000001", "POLICE", 3, 3));
+        rows.add(new RegionStatRow("3011000001", "테스트구", "동3011000001", "UNKNOWN", 3, 3));
         when(repository.findStats("30", null)).thenReturn(rows);
 
         List<ScoredRegion> result = service.recommend("30", null, DEFAULT);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).stats()).hasSize(6);
+    }
+
+    @Test
+    void 경찰_행은_통계에_담긴다() {
+        List<RegionStatRow> rows = dong("3011000001", 10, 10);
+        rows.add(new RegionStatRow("3011000001", "테스트구", "동3011000001", "POLICE", 3, 3));
+        when(repository.findStats("30", null)).thenReturn(rows);
+
+        List<ScoredRegion> result = service.recommend("30", null, DEFAULT);
+
+        assertThat(result.get(0).stats()).hasSize(7);
+        assertThat(result.get(0).stats().get(ScoreCategory.POLICE).count()).isEqualTo(3);
+    }
+
+    @Test
+    void 경찰이_있는_동이_점수가_조금_더_높다() {
+        // 나머지가 같고 한 곳만 경찰 2곳 → 안전 점수 +10, 안전 가중치 2 → 최종 점수 차이 2*10/12
+        List<RegionStatRow> withPolice = dong("3011000001", 10, 10);
+        withPolice.add(new RegionStatRow("3011000001", "테스트구", "동3011000001", "POLICE", 2, 2));
+        when(repository.findStats("30", null))
+                .thenReturn(merge(withPolice, dong("3011000002", 10, 10)));
+
+        List<ScoredRegion> result = service.recommend("30", null, DEFAULT);
+
+        assertThat(result).extracting(ScoredRegion::admCode).containsExactly("3011000001", "3011000002");
+        assertThat(result.get(0).score() - result.get(1).score()).isCloseTo(20.0 / 12, within(0.001));
     }
 
     @Test

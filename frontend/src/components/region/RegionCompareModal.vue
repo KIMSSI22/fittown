@@ -87,6 +87,7 @@ const verdict = computed(() => {
         </table>
         <p class="hint">
           초록은 더 나은 쪽 (개수와 1km²당 개수를 함께 본 점수 기준)<br />
+          안전수준은 CCTV 점수에 동 안 지구대·파출소 수를 더해 정해요<br />
           CCTV 데이터는 일부 지역에서 누락됐을 수 있어요
         </p>
 

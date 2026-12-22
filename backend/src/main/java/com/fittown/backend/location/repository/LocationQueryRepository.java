@@ -32,7 +32,8 @@ public class LocationQueryRepository {
     //   0.007도는 대전 위도에서 가로 약 620m, 세로 약 780m 라서 500m 원을 다 덮는다.
     // - 가장 가까운 시설: <-> 는 경위도 '도' 단위 거리라 미터 순서와 조금 다를 수 있다.
     //   인덱스로 후보 5곳을 뽑고, 그중 미터 거리가 가장 짧은 곳을 고른다.
-    // - 지도 필터에 보이는 6종만 (POLICE 제외)
+    // - 모든 분류를 조회한다. 지도 필터 버튼에 보일지(is_filter_visible)와는 관계가 없고,
+    //   서비스가 필요한 분류(편의점~음식점, CCTV, 경찰)만 골라 쓴다.
     private static final String NEARBY_SQL = """
             WITH p AS (SELECT ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS g)
             SELECT c.code, c.name,
@@ -55,7 +56,6 @@ public class LocationQueryRepository {
                 ORDER BY dist_m
                 LIMIT 1
             ) n ON true
-            WHERE c.is_filter_visible
             """;
 
     private final JdbcClient jdbc;

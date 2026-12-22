@@ -88,6 +88,7 @@ public class LocationCompareService {
             case MID -> "중";
             case LOW -> "하";
         };
-        return new Side(categories, analysis.safety().cctvCountWithin500m(), grade, analysis.totalScore());
+        return new Side(categories, analysis.safety().cctvCountWithin500m(),
+                analysis.safety().policeCountWithin500m(), grade, analysis.totalScore());
     }
 }

@@ -109,7 +109,7 @@ public class RegionCompareReportService {
             case LOW -> "하";
         };
         return new RegionCompareInput.Side(categories,
-                new RegionCompareInput.Safety(grade, s.cctvCount(), s.densityPerKm2(), s.score()),
+                new RegionCompareInput.Safety(grade, s.cctvCount(), s.densityPerKm2(), s.score(), s.policeCount()),
                 item.totalScore());
     }
 }

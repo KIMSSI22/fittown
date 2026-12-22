@@ -103,7 +103,8 @@ public class RegionRecommendFacade {
                 count(stats, ScoreCategory.HOSPITAL),
                 count(stats, ScoreCategory.PARK),
                 count(stats, ScoreCategory.RESTAURANT),
-                count(stats, ScoreCategory.CCTV));
+                count(stats, ScoreCategory.CCTV),
+                count(stats, ScoreCategory.POLICE));
     }
 
     private int count(Map<ScoreCategory, CategoryStat> stats, ScoreCategory category) {

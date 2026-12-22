@@ -114,7 +114,8 @@ public class SavedRegionRepository {
                             byCategory.getOrDefault("HOSPITAL", 0),
                             byCategory.getOrDefault("PARK", 0),
                             byCategory.getOrDefault("RESTAURANT", 0),
-                            byCategory.getOrDefault("CCTV", 0));
+                            byCategory.getOrDefault("CCTV", 0),
+                            byCategory.getOrDefault("POLICE", 0));
                     return new SavedRegionResponse(
                             r.admCode(), r.sidoName(), r.sigunguName(), r.dongName(),
                             new CenterPoint(r.lat(), r.lng()), facilityCounts, r.boundary());

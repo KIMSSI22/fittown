@@ -8,6 +8,7 @@ const COUNT_ROWS = [
   ['park', '공원'],
   ['restaurant', '음식점'],
   ['cctv', 'CCTV'],
+  ['police', '지구대·파출소'],
 ]
 
 const NORMAL_STYLE = {

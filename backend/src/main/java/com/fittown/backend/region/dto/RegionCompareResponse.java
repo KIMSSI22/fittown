@@ -23,6 +23,9 @@ public record RegionCompareResponse(Better better, Item a, Item b, RegionCompare
     public record CategoryResult(String categoryCode, String categoryName, int count,
                                  double densityPerKm2, int score) {}
 
-    /** @param score CCTV 항목 점수 0~100. 상 60 이상, 중 30 이상, 하 30 미만 */
-    public record Safety(Grade grade, int score, int cctvCount, double densityPerKm2) {}
+    /**
+     * @param score       안전 점수 0~100 = CCTV 점수 + 경찰 가산점(상한 100). 상 60 이상, 중 30 이상, 하 30 미만
+     * @param policeCount 동 안의 지구대·파출소 수
+     */
+    public record Safety(Grade grade, int score, int cctvCount, double densityPerKm2, int policeCount) {}
 }

@@ -16,7 +16,7 @@ export function regionRows(item) {
         key: code,
         label: '안전수준',
         value: GRADE_LABEL[s.grade],
-        note: `CCTV ${s.cctvCount.toLocaleString()}대`,
+        note: `CCTV ${s.cctvCount.toLocaleString()}대 · 경찰 ${s.policeCount}곳`,
         score: s.score,
       }
     }
