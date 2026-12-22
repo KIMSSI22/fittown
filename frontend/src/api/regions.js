@@ -29,7 +29,7 @@ export async function fetchSigungus(sidoCode) {
  * @returns {Promise<Array<{
  *   rank: number, admCode: string, sidoName: string, sigunguName: string, dongName: string,
  *   score: number,
- *   facilityCounts: { convenience: number, busStop: number, hospital: number, park: number, restaurant: number, cctv: number },
+ *   facilityCounts: { convenience: number, busStop: number, hospital: number, park: number, restaurant: number, cctv: number, police: number },
  *   center: { lat: number, lng: number },
  *   boundary: { type: string, coordinates: Array }
  * }>>}
