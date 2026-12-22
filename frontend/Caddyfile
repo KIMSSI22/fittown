@@ -1,0 +1,20 @@
+# SITE_ADDRESS 가 도메인(fittown.example.com)이면 HTTPS 인증서를 자동으로 받고,
+# :80 이면 인증서 없이 http 로만 연다. (내 PC에서 확인할 때)
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	# API 는 백엔드로
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# 나머지는 Vue 화면. 없는 경로(/board/3 등)는 index.html 로 보내 Vue 라우터가 처리한다
+	handle {
+		root * /srv
+		# 해시가 붙은 /assets 파일 말고는 매번 새로 확인한다 (배포 후 새 화면이 바로 보이도록)
+		@notAssets not path /assets/*
+		header @notAssets Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

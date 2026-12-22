@@ -1,0 +1,7 @@
+node_modules
+dist
+.vscode
+# 키가 들어 있는 파일은 이미지에 넣지 않는다 (카카오 키는 빌드 인자로 받는다)
+.env
+.env.local
+.env.*.local
