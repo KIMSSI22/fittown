@@ -1,0 +1,4 @@
+target
+HELP.md
+# API 키 파일은 절대 이미지에 넣지 않는다
+**/application-secret.yml
