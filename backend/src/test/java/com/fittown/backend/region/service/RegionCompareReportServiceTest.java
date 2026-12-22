@@ -44,7 +44,7 @@ class RegionCompareReportServiceTest {
 
     private static Item item(String code, String dong, int total) {
         return new Item(code, "대전", "서구", dong, total, List.of(),
-                new Safety(Grade.MID, 40, 10, 5.0));
+                new Safety(Grade.MID, 40, 10, 5.0, 1));
     }
 
     @Test
@@ -125,5 +125,22 @@ class RegionCompareReportServiceTest {
         ArgumentCaptor<RegionCompareInput> captor = ArgumentCaptor.forClass(RegionCompareInput.class);
         verify(ai).generateRegionCompareReport(captor.capture());
         assertEquals(custom, captor.getValue().weights());
+    }
+
+    @Test
+    void 경찰_수와_안전_점수가_AI에_보내진다() {
+        when(cache.currentVersion()).thenReturn(Optional.empty());
+        when(ai.generateRegionCompareReport(any())).thenReturn(GENERATED);
+        Item withPolice = new Item(SMALL, "대전", "서구", "탄방동", 70, List.of(),
+                new Safety(Grade.HIGH, 65, 100, 80.0, 2));
+
+        service.get(withPolice, item(LARGE, "둔산동", 60), DEFAULT);
+
+        ArgumentCaptor<RegionCompareInput> captor = ArgumentCaptor.forClass(RegionCompareInput.class);
+        verify(ai).generateRegionCompareReport(captor.capture());
+        RegionCompareInput.Safety safety = captor.getValue().a().safety();   // 코드가 작은 SMALL 이 a
+        assertEquals(2, safety.policeCount());
+        assertEquals(65, safety.score());
+        assertEquals("상", safety.grade());
     }
 }

@@ -51,8 +51,10 @@ public class RegionCompareCalculator {
         }
 
         CategoryStat cctv = statOf(stats, ScoreCategory.CCTV);
+        CategoryStat police = statOf(stats, ScoreCategory.POLICE);
         int safetyScore = (int) Math.round(SafetyScore.score(stats));   // CCTV 점수 + 경찰 가산점
-        Safety safety = new Safety(gradeOf(safetyScore), safetyScore, cctv.count(), round1(cctv.density()));
+        Safety safety = new Safety(gradeOf(safetyScore), safetyScore, cctv.count(), round1(cctv.density()),
+                police.count());
 
         int total = (int) Math.round(scorer.score(stats, weights));
         return new Item(admCode, sidoName, sigunguName, dongName, total, categories, safety);

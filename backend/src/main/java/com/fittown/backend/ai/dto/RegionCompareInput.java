@@ -24,8 +24,12 @@ public record RegionCompareInput(
      */
     public record Category(String categoryName, int count, double densityPerKm2, int score) {}
 
-    /** @param grade 상, 중, 하 */
-    public record Safety(String grade, int cctvCount, double densityPerKm2, int score) {}
+    /**
+     * @param grade       상, 중, 하
+     * @param score       안전 점수 0~100. CCTV 점수에 경찰 가산점을 더한 값
+     * @param policeCount 동 안의 지구대·파출소 수
+     */
+    public record Safety(String grade, int cctvCount, double densityPerKm2, int score, int policeCount) {}
 
     public enum Better { A, B, TIE }
 }

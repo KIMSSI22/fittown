@@ -71,8 +71,10 @@ public class ClaudeAiService implements AiService {
             - 지역은 주어진 이름으로만 부른다. "지역 1", "지역 2", "A", "B" 같은 번호나 기호로 부르지 않는다.
               각 설명에서 처음 한 번만 전체 이름을 쓰고, 이후에는 동 이름(예: 중리동)만 쓴다.
             - 주어진 숫자만 쓴다. 가게 이름, 교통편, 집값, 소음처럼 주어지지 않은 내용은 지어내지 않는다.
+            - 안전 수준은 CCTV 개수와 밀도로 정하고, 동 안에 지구대·파출소가 있으면 점수를 조금 더한 값이다.
             - CCTV 데이터는 일부 지역에서 누락됐을 수 있다. 안전 수준이 낮더라도 실제로 위험하다고 단정하지 않고,
-              "CCTV 집계 기준으로는 낮다"처럼 데이터 기준임을 밝힌다. 안전은 CCTV만으로 판단하지 않는다.
+              "CCTV 집계 기준으로는 낮다"처럼 데이터 기준임을 밝힌다. 안전은 CCTV와 경찰 시설만으로 판단하지 않는다.
+            - 지구대·파출소가 동 안에 없다고 가까이에 없다는 뜻은 아니다. 없을 때는 "동 안에는 없다"고만 말한다.
             - 존댓말(~습니다)로 쓴다.
             """;
 
@@ -216,8 +218,9 @@ public class ClaudeAiService implements AiService {
                     .append(", 점수 ").append(c.score()).append('\n');
         }
         RegionCompareInput.Safety safety = side.safety();
-        sb.append("안전(CCTV): ").append(safety.cctvCount()).append("대")
+        sb.append("안전: CCTV ").append(safety.cctvCount()).append("대")
                 .append(", 1km²당 ").append(safety.densityPerKm2()).append("대")
+                .append(", 동 안 지구대·파출소 ").append(safety.policeCount()).append("곳")
                 .append(", 점수 ").append(safety.score())
                 .append(", 안전 수준 ").append(safety.grade()).append('\n');
         sb.append("</").append(tag).append(">\n");
