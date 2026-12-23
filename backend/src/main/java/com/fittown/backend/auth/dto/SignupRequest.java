@@ -25,4 +25,9 @@ public record SignupRequest(
         @Email
         @Size(max = 255)
         String email    // 선택 입력
-) {}
+) {
+    /** 앞뒤 공백을 뺀 닉네임으로 길이 검사, 중복 확인, 저장을 한다 */
+    public SignupRequest {
+        nickname = nickname == null ? null : nickname.strip();
+    }
+}
