@@ -6,9 +6,11 @@ import com.fittown.backend.chat.kakao.KakaoLocalClient;
 import com.fittown.backend.chat.kakao.KakaoPlace;
 import com.fittown.backend.chat.kakao.PlaceQuery;
 import com.fittown.backend.chat.repository.DongCenterRepository;
+import com.fittown.backend.chat.dto.DongPlaces.PlaceCount;
 import jakarta.annotation.PreDestroy;
 import java.util.Comparator;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -33,18 +35,21 @@ public class PlaceRecommendService {
         this.kakaoLocalClient = kakaoLocalClient;
     }
 
-    /** 1km 안에 많은 순, 같으면 가장 가까운 곳까지의 거리가 짧은 순. 20km 안에 하나도 없는 동은 뺀다 */
-    public List<DongPlaces> recommend(String sidoCode, String sigunguCode, String placeKeyword) {
-        PlaceQuery query = PlaceQuery.from(placeKeyword);
+    /**
+     * 찾는 장소가 1km 안에 여러 종류 있는 동이 먼저. 같으면 개수가 많은 순, 그다음 가까운 순.
+     * 20km 안에 하나도 없는 장소가 있으면 그 동은 뺀다
+     */
+    public List<DongPlaces> recommend(String sidoCode, String sigunguCode, List<String> placeKeywords) {
         List<CompletableFuture<DongPlaces>> futures = centerRepository.findCenters(sidoCode, sigunguCode).stream()
-                .map(dong -> CompletableFuture.supplyAsync(() -> search(dong, query), executor))
+                .map(dong -> CompletableFuture.supplyAsync(() -> search(dong, placeKeywords), executor))
                 .toList();
         try {
             return futures.stream()
                     .map(CompletableFuture::join)
                     .filter(Objects::nonNull)
-                    .sorted(Comparator.comparingInt(DongPlaces::countWithin1km).reversed()
-                            .thenComparingInt(DongPlaces::nearestM)
+                    .sorted(Comparator.comparingInt(DongPlaces::foundKinds)
+                            .thenComparingInt(DongPlaces::minCount).reversed()
+                            .thenComparingInt(DongPlaces::farthestM)
                             .thenComparing(p -> p.dong().admCode()))
                     .limit(TOP_N)
                     .toList();
@@ -57,8 +62,20 @@ public class PlaceRecommendService {
         }
     }
 
-    private DongPlaces search(DongCenter dong, PlaceQuery query) {
-        List<KakaoPlace> found = kakaoLocalClient.findNearest(query, dong.lat(), dong.lng());
+    private DongPlaces search(DongCenter dong, List<String> placeKeywords) {
+        List<PlaceCount> counts = new ArrayList<>();
+        for (String keyword : placeKeywords) {
+            PlaceCount count = count(dong, keyword);
+            if (count == null) {
+                return null;
+            }
+            counts.add(count);
+        }
+        return new DongPlaces(dong, counts);
+    }
+
+    private PlaceCount count(DongCenter dong, String keyword) {
+        List<KakaoPlace> found = kakaoLocalClient.findNearest(PlaceQuery.from(keyword), dong.lat(), dong.lng());
         List<KakaoPlace> places = found.stream()
                 .filter(p -> !p.name().contains("주차장") && !p.name().contains("충전소"))
                 .toList();
@@ -70,7 +87,7 @@ public class PlaceRecommendService {
         boolean more = found.size() == KakaoLocalClient.MAX_RESULTS
                 && found.get(found.size() - 1).distanceM() <= NEAR_M;
         KakaoPlace nearest = places.get(0);
-        return new DongPlaces(dong, near, more, nearest.name(), nearest.distanceM());
+        return new PlaceCount(keyword, near, more, nearest.name(), nearest.distanceM());
     }
 
     @PreDestroy

@@ -6,10 +6,12 @@ import com.fittown.backend.ai.dto.ChatIntent;
 import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.chat.dto.ChatResponse;
 import com.fittown.backend.chat.dto.DongPlaces;
+import com.fittown.backend.chat.dto.DongPlaces.PlaceCount;
 import com.fittown.backend.region.dto.ScoredRegion;
 import com.fittown.backend.region.service.RegionRecommendService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ChatService {
+
+    private static final int MAX_PLACES = 3;   // 장소마다 동네 수만큼 카카오를 부르므로 3개까지만
 
     private static final String DAEJEON = "30";
     private static final String EXAMPLES = """
@@ -52,24 +56,42 @@ public class ChatService {
 
     /** 유치원, 대형마트처럼 우리 DB에 없는 장소 → 카카오 장소 검색 */
     private ChatResponse recommendByPlace(ChatIntent intent) {
-        String place = intent.placeKeyword().strip();
-        if (place.isEmpty() || place.length() > 30) {
+        List<String> places = intent.placeKeywords().stream()
+                .map(String::strip)
+                .filter(place -> !place.isEmpty() && place.length() <= 30)
+                .distinct()
+                .limit(MAX_PLACES)
+                .toList();
+        if (places.isEmpty()) {
             return ChatResponse.text("어떤 장소를 찾는지 알기 어려워요.\n" + EXAMPLES);
         }
-        List<DongPlaces> top = placeRecommendService.recommend(DAEJEON, intent.district().sigunguCode(), place);
+        String names = "'" + String.join(", ", places) + "'";
+        List<DongPlaces> top = placeRecommendService.recommend(DAEJEON, intent.district().sigunguCode(), places);
         if (top.isEmpty()) {
-            return ChatResponse.text("'" + place + "' 검색 결과가 없어요. 다른 이름으로 물어봐 주세요.");
+            return ChatResponse.text(names + " 검색 결과가 없어요. 다른 이름으로 물어봐 주세요.");
         }
         List<ChatResponse.Region> regions = top.stream()
                 .map(p -> new ChatResponse.Region(p.dong().admCode(), p.dong().sigunguName(), p.dong().dongName(), reason(p)))
                 .toList();
-        return new ChatResponse(
-                areaName(intent, regions.get(0).sigunguName()) + "에서 '" + place + "' 기준으로 찾은 동네예요.",
-                regions,
+        String message = areaName(intent, regions.get(0).sigunguName()) + "에서 " + names + " 기준으로 찾은 동네예요.";
+        if (places.size() > 1 && !top.get(0).hasAll()) {
+            message += "\n모두 1km 안에 있는 동네는 없어서, 가장 비슷한 곳을 골랐어요.";
+        }
+        return new ChatResponse(message, regions,
                 "카카오맵 검색 결과이고, 거리는 동네의 편의점·음식점이 모인 중심에서 잰 직선거리예요. 실제 운영 여부는 확인해 주세요.");
     }
 
-    private static String reason(DongPlaces p) {
+    /** 장소가 여러 개면 장소마다 한 줄씩 */
+    private static String reason(DongPlaces dong) {
+        if (dong.places().size() == 1) {
+            return reason(dong.places().get(0));
+        }
+        return dong.places().stream()
+                .map(p -> p.keyword() + ": " + reason(p))
+                .collect(Collectors.joining("\n"));
+    }
+
+    private static String reason(PlaceCount p) {
         String nearest = "가장 가까운 곳은 " + distance(p.nearestM()) + " (" + p.nearestName() + ")";
         if (p.countWithin1km() == 0) {
             return "1km 안에는 없고, " + nearest;

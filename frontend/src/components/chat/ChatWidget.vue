@@ -236,6 +236,7 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
 .regions span {
   color: #4b5563;
   font-size: 13px;
+  white-space: pre-line;
 }
 .notice {
   margin: 8px 0 0;

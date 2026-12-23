@@ -18,6 +18,7 @@ import com.fittown.backend.ai.dto.ChatIntent.Type;
 import com.fittown.backend.chat.dto.ChatResponse;
 import com.fittown.backend.chat.dto.DongCenter;
 import com.fittown.backend.chat.dto.DongPlaces;
+import com.fittown.backend.chat.dto.DongPlaces.PlaceCount;
 import com.fittown.backend.chat.service.ChatService;
 import com.fittown.backend.chat.service.PlaceRecommendService;
 import com.fittown.backend.common.exception.BusinessException;
@@ -36,9 +37,9 @@ class ChatServiceTest {
     @Test
     void 장소_질문은_조회한_숫자로_답한다() {
         when(ai.parseChatQuestion(any())).thenReturn(intent(Type.PLACE_RECOMMEND, "유치원"));
-        when(places.recommend("30", "30200", "유치원")).thenReturn(List.of(
-                new DongPlaces(new DongCenter("1", "유성구", "가동", 0, 0), 6, false, "해님유치원", 240),
-                new DongPlaces(new DongCenter("2", "유성구", "나동", 0, 0), 0, false, "달님유치원", 1840)));
+        when(places.recommend("30", "30200", List.of("유치원"))).thenReturn(List.of(
+                new DongPlaces(new DongCenter("1", "유성구", "가동", 0, 0), List.of(new PlaceCount("유치원", 6, false, "해님유치원", 240))),
+                new DongPlaces(new DongCenter("2", "유성구", "나동", 0, 0), List.of(new PlaceCount("유치원", 0, false, "달님유치원", 1840)))));
 
         ChatResponse response = service.answer(1, false, "유성구 유치원");
 
@@ -82,7 +83,24 @@ class ChatServiceTest {
         verify(ai, times(5)).parseChatQuestion(any());
     }
 
+    @Test
+    void 장소가_여러_개면_한_줄씩_답하고_모두_있는_동이_없으면_알린다() {
+        when(ai.parseChatQuestion(any())).thenReturn(
+                new ChatIntent(Type.PLACE_RECOMMEND, List.of("맥도날드", " 버거킹 "), District.ALL, "", ""));
+        when(places.recommend("30", null, List.of("맥도날드", "버거킹"))).thenReturn(List.of(
+                new DongPlaces(new DongCenter("1", "서구", "가동", 0, 0), List.of(
+                        new PlaceCount("맥도날드", 1, false, "맥도날드 가점", 300),
+                        new PlaceCount("버거킹", 0, false, "버거킹 나점", 1200)))));
+
+        ChatResponse response = service.answer(1, false, "맥도날드랑 버거킹 둘 다 있는 동네");
+
+        assertTrue(response.message().startsWith("대전에서 '맥도날드, 버거킹' 기준으로"));
+        assertTrue(response.message().contains("모두 1km 안에 있는 동네는 없어서"));
+        assertEquals("맥도날드: 1km 안에 1곳, 가장 가까운 곳은 300m (맥도날드 가점)\n"
+                + "버거킹: 1km 안에는 없고, 가장 가까운 곳은 1.2km (버거킹 나점)", response.regions().get(0).reason());
+    }
+
     private static ChatIntent intent(Type type, String place) {
-        return new ChatIntent(type, place, District.YUSEONG_GU, "", "");
+        return new ChatIntent(type, List.of(place), District.YUSEONG_GU, "", "");
     }
 }
