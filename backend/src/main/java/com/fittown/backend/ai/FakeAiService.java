@@ -7,6 +7,7 @@ import com.fittown.backend.ai.dto.Weights;
 import com.fittown.backend.ai.dto.RegionCompareReport;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import com.fittown.backend.ai.dto.ChatIntent;
 
 /**
  * llm.enabled가 true가 아니면(설정이 없을 때 포함) 이 가짜 구현 쓰기.
@@ -44,5 +45,11 @@ public class FakeAiService implements AiService {
     @Override
     public Weights parseConditions(String text) {
         return new Weights(2, 2, 2, 2, 2, 2); // 전부 "중"
+    }
+
+    /** 무엇을 물어도 "유성구에서 유치원과 가까운 동네"로 해석한다 (화면 개발용) */
+    @Override
+    public ChatIntent parseChatQuestion(String question) {
+        return new ChatIntent(ChatIntent.Type.PLACE_RECOMMEND, "유치원", ChatIntent.District.YUSEONG_GU, "", "");
     }
 }
