@@ -15,7 +15,9 @@ const menus = [
     </aside>
     <section class="body">
       <h2 class="title">마이페이지</h2>
-      <RouterView />
+      <div class="content">
+        <RouterView />
+      </div>
     </section>
   </div>
 </template>
@@ -60,5 +62,9 @@ const menus = [
 .title {
   margin: 0 0 24px;
   text-align: center;
+}
+.content {
+  max-width: 420px;
+  margin: 0 auto;
 }
 </style>
