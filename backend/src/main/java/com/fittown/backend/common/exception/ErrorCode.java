@@ -17,6 +17,8 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다"),
     // 409: 중복 (예: 아이디, 닉네임, 이미 저장한 지역)
     DUPLICATE(HttpStatus.CONFLICT, "이미 존재합니다"),
+    // 429: 하루 사용 횟수 초과 (예: AI)
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "사용 횟수를 모두 썼습니다"),
     // 502: 외부 API(TMAP, LLM, 카카오) 실패
     EXTERNAL_API_ERROR(HttpStatus.BAD_GATEWAY, "외부 서비스 호출에 실패했습니다"),
     // 500: 예상하지 못한 서버 오류
