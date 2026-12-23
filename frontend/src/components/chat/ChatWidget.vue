@@ -1,9 +1,12 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
+import { fetchChatRegion } from '@/api/ai'
 import { useChat } from '@/composables/useChat'
 import { useAuthStore } from '@/stores/auth'
+import { useChatRegionStore } from '@/stores/chatRegion'
+import { useToastStore } from '@/stores/toast'
 
 // 화면 오른쪽 아래의 챗봇 버튼과 대화 창. App.vue 에 있어서 다른 탭으로 가도 대화가 유지된다.
 const EXAMPLES = [
@@ -14,6 +17,9 @@ const EXAMPLES = [
 
 const route = useRoute()
 const auth = useAuthStore()
+const router = useRouter()
+const chatRegion = useChatRegionStore()
+const toast = useToastStore()
 const { messages, loading, send } = useChat()
 
 const open = ref(false)
@@ -21,6 +27,7 @@ const text = ref('')
 const input = ref(null)
 const list = ref(null)
 const toggleButton = ref(null)
+const mapLoading = ref(false) // 지도에 그릴 정보를 받는 중
 
 async function openChat() {
   open.value = true
@@ -44,6 +51,21 @@ function submit() {
 function askExample(question) {
   send(question)
   input.value?.focus() // 누른 버튼이 사라지므로 입력 칸으로 옮긴다
+}
+
+// 지역 추천 화면으로 가서 그 동을 지도에 보여 준다. 지도가 가리지 않게 창은 닫는다 (대화는 남아 있다)
+async function showOnMap(region) {
+  if (mapLoading.value) return
+  mapLoading.value = true
+  try {
+    chatRegion.show(await fetchChatRegion(region.admCode))
+    await router.push({ name: 'region' })
+    closeChat()
+  } catch (e) {
+    toast.show(e.message ?? '지역 정보를 불러오지 못했어요', 'error')
+  } finally {
+    mapLoading.value = false
+  }
 }
 
 function scrollToEnd() {
@@ -111,6 +133,9 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
             <li v-for="(r, i) in m.regions" :key="r.admCode">
               <strong>{{ i + 1 }}. {{ r.sigunguName }} {{ r.dongName }}</strong>
               <span>{{ r.reason }}</span>
+              <button type="button" class="map" :disabled="mapLoading" @click="showOnMap(r)">
+                지도에서 보기
+              </button>
             </li>
           </ol>
           <p v-if="m.notice" class="notice">{{ m.notice }}</p>
@@ -259,6 +284,21 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
   color: #4b5563;
   font-size: 13px;
   white-space: pre-line;
+}
+.regions .map {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 6px;
+  background: #fff;
+  color: #4f46e5;
+  font-size: 12px;
+  cursor: pointer;
+}
+.regions .map:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .notice {
   margin: 8px 0 0;
