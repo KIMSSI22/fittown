@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 // 화면 오른쪽 아래의 챗봇 버튼과 대화 창. App.vue 에 있어서 다른 탭으로 가도 대화가 유지된다.
 const EXAMPLES = [
   '유성구에서 유치원 가까운 동네 추천해줘',
-  '대전에서 대형마트랑 가까운 동네 알려줘',
+  '대전에서 맥도날드랑 버거킹 둘 다 있는 동네 알려줘',
   '중구에서 공원 많고 안전한 동네 추천해줘',
 ]
 
@@ -55,13 +55,31 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
 </script>
 
 <template>
-  <button v-if="!open" ref="toggleButton" type="button" class="chat-button" @click="openChat">
-    챗봇
+  <button
+    v-if="!open"
+    ref="toggleButton"
+    type="button"
+    class="chat-button"
+    aria-label="챗봇 열기"
+    title="챗봇에게 물어보기"
+    @click="openChat"
+  >
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+      <path
+        fill="#fff"
+        d="M12 3C6.5 3 2 6.6 2 11c0 2.5 1.5 4.8 3.8 6.2L5 21l4.3-2.2c.9.1 1.8.2 2.7.2 5.5 0 10-3.6 10-8s-4.5-8-10-8Z"
+      />
+      <g fill="#4f46e5">
+        <circle cx="8" cy="11" r="1.3" />
+        <circle cx="12" cy="11" r="1.3" />
+        <circle cx="16" cy="11" r="1.3" />
+      </g>
+    </svg>
   </button>
 
   <section v-else class="chat" role="dialog" aria-label="동네 챗봇" @keydown.esc="closeChat">
     <header class="head">
-      <strong>동네 챗봇</strong>
+      <strong>FitTown 챗봇</strong>
       <button type="button" class="close" aria-label="챗봇 닫기" @click="closeChat">×</button>
     </header>
 
@@ -125,16 +143,20 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
   right: 20px;
   bottom: 20px;
   z-index: 800; /* 지도 버튼(20)보다 위, 비교 팝업(900)보다 아래 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 56px;
   height: 56px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: #4f46e5;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+}
+.chat-button:hover {
+  background: #4338ca;
 }
 .chat {
   position: fixed;
