@@ -104,7 +104,6 @@ function resetToDefault() {
   color: #4f46e5;
 }
 .box {
-  max-width: 360px;
   padding: 16px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
@@ -122,7 +121,6 @@ function resetToDefault() {
 .buttons {
   display: flex;
   gap: 8px;
-  max-width: 360px;
   margin-top: 16px;
 }
 .btn {
