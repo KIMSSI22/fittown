@@ -13,6 +13,7 @@ const EXAMPLES = [
   '유성구에서 유치원 가까운 동네 추천해줘',
   '대전에서 맥도날드랑 버거킹 둘 다 있는 동네 알려줘',
   '중구에서 공원 많고 안전한 동네 추천해줘',
+  '대전역에서 충남대까지 많이 막혀?',
 ]
 
 const route = useRoute()
@@ -118,8 +119,8 @@ watch([messages, loading], scrollToEnd, { flush: 'post' })
     <template v-else>
       <div ref="list" class="messages" role="log" aria-live="polite">
         <div class="bubble bot">
-          유치원, 대형마트처럼 지도 필터에 없는 장소도 물어볼 수 있어요. 지금은 대전만 답할 수
-          있어요.
+          유치원, 대형마트처럼 지도 필터에 없는 장소나 자동차로 걸리는 시간을 물어볼 수 있어요.
+          지금은 대전만 답할 수 있어요.
         </div>
         <div v-if="messages.length === 0" class="examples">
           <button v-for="q in EXAMPLES" :key="q" type="button" @click="askExample(q)">
