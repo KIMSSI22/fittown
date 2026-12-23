@@ -10,3 +10,19 @@ export async function parseConditions(text) {
   const { data } = await http.post('/ai/conditions', { text }, { timeout: 30000 })
   return data
 }
+
+
+/**
+ * 챗봇에게 질문하기 (로그인 필요)
+ * @param {string} question 1~200자. 예: '유성구에서 유치원 가까운 동네 추천해줘'
+ * @returns {Promise<{
+ *   message: string,
+ *   regions: Array<{ admCode: string, sigunguName: string, dongName: string, reason: string }>,
+ *   notice: string|null
+ * }>}
+ */
+export async function askChat(question) {
+  // 질문 해석(AI) + 동네마다 장소 검색이라 다른 요청보다 오래 걸린다
+  const { data } = await http.post('/ai/chat', { question }, { timeout: 60000 })
+  return data
+}
