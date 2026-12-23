@@ -47,9 +47,10 @@ public class PostListService {
                 postCategory, blankToNull(sidoCode), blankToNull(sigunguCode), blankToNull(admCode), type, word);
 
         long total = repository.count(condition);
-        int offset = (safePage - 1) * safeSize;
-        var posts = total == 0 ? java.util.List.<com.fittown.backend.board.post.dto.PostListItem>of()
-                : repository.find(condition, safeSize, offset);
+        // 범위를 넘은 페이지는 조회하지 않는다 (아주 큰 page 로 OFFSET 이 넘치는 것도 막는다)
+        long offset = (long) (safePage - 1) * safeSize;
+        var posts = offset >= total ? java.util.List.<com.fittown.backend.board.post.dto.PostListItem>of()
+                : repository.find(condition, safeSize, (int) offset);
         int totalPages = (int) ((total + safeSize - 1) / safeSize);
 
         return new PostListResponse(repository.findNotices(), posts, total, safePage, safeSize, totalPages);

@@ -21,4 +21,9 @@ public record UpdateMeRequest(
         @Size(min = 8, max = 50)
         @Pattern(regexp = AuthRules.PASSWORD_REGEXP, message = AuthRules.PASSWORD_MESSAGE)
         String newPassword
-) {}
+) {
+    /** 앞뒤 공백을 뺀 닉네임으로 길이 검사, 중복 확인, 저장을 한다 */
+    public UpdateMeRequest {
+        nickname = nickname == null ? null : nickname.strip();
+    }
+}
