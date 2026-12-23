@@ -2,8 +2,8 @@
 
 대전 행정동의 생활 인프라를 분석해 동네를 추천하는 FitTown 백엔드의 REST API 문서다.
 
-- 기준일: 2026-12-22 (`master` 브랜치)
-- API 수: 37개
+- 기준일: 2026-12-23 (`master` 브랜치)
+- API 수: 39개
 - 예시의 값(코드, 좌표, 개수)은 형식을 보여 주기 위한 것으로 실제 데이터와 다를 수 있다.
 
 ## 목차
@@ -19,7 +19,7 @@
 9. [위치 분석](#9-위치-분석)
 10. [저장한 위치](#10-저장한-위치)
 11. [길찾기](#11-길찾기)
-12. [AI 조건 해석](#12-ai-조건-해석)
+12. [AI](#12-ai)
 13. [게시글](#13-게시글)
 14. [댓글](#14-댓글)
 15. [서버 상태](#15-서버-상태)
@@ -82,8 +82,9 @@
 | 404 | `NOT_FOUND` | 대상을 찾을 수 없습니다 | 대상이 없거나 없는 주소 |
 | 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 요청 방식입니다 | 지원하지 않는 HTTP 메서드 |
 | 409 | `DUPLICATE` | 이미 존재합니다 | 중복 |
+| 429 | `TOO_MANY_REQUESTS` | 사용 횟수를 모두 썼습니다 | 하루 AI 사용 횟수 초과 |
 | 500 | `INTERNAL_ERROR` | 서버 오류가 발생했습니다 | 예상하지 못한 오류 |
-| 502 | `EXTERNAL_API_ERROR` | 외부 서비스 호출에 실패했습니다 | TMAP, AI 등 외부 API 실패 |
+| 502 | `EXTERNAL_API_ERROR` | 외부 서비스 호출에 실패했습니다 | TMAP, AI, 카카오 등 외부 API 실패 |
 
 - `message`는 상황에 따라 더 구체적인 문구로 바뀐다. 분기 처리는 `code`로 한다.
 - 요청 본문의 값 검사에 걸리면 `message`가 `필드명: 이유` 형식이다. 여러 개가 틀려도 하나만 알려 준다.
@@ -139,6 +140,8 @@
 | 저장한 위치 | 두 위치 비교 | POST | `/api/users/me/locations/compare` | 필요 |
 | 길찾기 | 도보 길찾기 | POST | `/api/routes/walk` | 불필요 |
 | AI | 자연어 조건 해석 | POST | `/api/ai/conditions` | 필요 |
+| AI | 챗봇 질문 | POST | `/api/ai/chat` | 필요 |
+| AI | 챗봇 추천 동 정보 | GET | `/api/ai/chat/regions/{admCode}` | 필요 |
 | 게시글 | 목록 | GET | `/api/posts` | 불필요 |
 | 게시글 | 상세 | GET | `/api/posts/{id}` | 선택 |
 | 게시글 | 작성 | POST | `/api/posts` | 필요 |
@@ -905,7 +908,13 @@ GET /api/infra/facilities?categories=CONVENIENCE,POLICE&swLat=36.34&swLng=127.37
 
 ---
 
-## 12. AI 조건 해석
+## 12. AI
+
+자연어 조건 해석(12.1)과 챗봇 질문(12.2)은 하루 사용 횟수를 함께 센다.
+
+- 한 사람당 하루 30회다. 서버 설정 `llm.daily-limit-per-user`로 바꿀 수 있다.
+- 한국 시간 자정에 0부터 다시 센다. 서버를 다시 켜도 0이 된다.
+- AI 호출이 실패한 요청도 센다. 관리자(`ADMIN`)는 세지 않는다.
 
 ### 12.1 자연어 조건 해석
 
@@ -928,7 +937,114 @@ GET /api/infra/facilities?categories=CONVENIENCE,POLICE&swLat=36.34&swLng=127.37
 | HTTP | code | 상황 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 문장이 비어 있거나 200자를 넘음 |
+| 429 | `TOO_MANY_REQUESTS` | 하루 AI 사용 횟수를 모두 씀 |
 | 502 | `EXTERNAL_API_ERROR` | AI 호출 실패, 사용량 초과, 시간 초과 |
+
+### 12.2 챗봇 질문
+
+`POST /api/ai/chat` · 로그인 필요
+
+대전 동네에 대한 질문에 답한다. AI는 질문의 종류, 장소, 지역을 해석하고, 답변의 숫자는 서버가 DB와 카카오 API에서 조회한다.
+
+| 질문 종류 | 예 | 답변 근거 |
+|---|---|---|
+| 장소로 추천 | 유성구에서 유치원 가까운 동네 추천해줘 | 카카오 장소 검색. 장소는 최대 3개 |
+| 조건으로 추천 | 중구에서 공원 많고 안전한 동네 추천해줘 | [동네 추천](#64-동네-추천)과 같은 점수 |
+| 교통 | 대전역에서 충남대까지 많이 막혀? | 카카오모빌리티 자동차 길찾기. 지금, 출근, 낮, 퇴근, 새벽 비교 |
+| 그 외 | | 답할 수 없다는 안내와 질문 예시 |
+
+| 필드 | 타입 | 필수 | 제한 |
+|---|---|---|---|
+| question | string | O | 최대 200자 |
+
+```json
+{ "question": "유성구에서 유치원 가까운 동네 추천해줘" }
+```
+
+**응답** `200 OK`
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| message | string | 답변. 줄바꿈(`\n`)이 있을 수 있다 |
+| regions | array | 추천한 동. 최대 3개이고 추천 순서다. 교통 질문이거나 추천할 동이 없으면 빈 배열 |
+| regions[].admCode | string | 행정동 코드 |
+| regions[].sigunguName | string | 시군구 이름 |
+| regions[].dongName | string | 행정동 이름 |
+| regions[].reason | string | 추천 이유. 장소가 여러 개면 장소마다 한 줄 |
+| notice | string \| null | 기준과 출처 안내 |
+
+```json
+{
+  "message": "유성구에서 '유치원' 기준으로 찾은 동네예요.",
+  "regions": [
+    {
+      "admCode": "3020052600",
+      "sigunguName": "유성구",
+      "dongName": "학하동",
+      "reason": "1km 안에 6곳, 가장 가까운 곳은 240m (OO유치원)"
+    }
+  ],
+  "notice": "카카오맵 검색 결과이고, 거리는 동네의 편의점·음식점이 모인 중심에서 잰 직선거리예요. 실제 운영 여부는 확인해 주세요."
+}
+```
+
+- 답할 수 없는 질문, 검색 결과가 없는 장소, 찾을 수 없는 출발지나 도착지는 에러가 아니다. `message`로 안내한다.
+- 카카오 조회 결과와 대화 내용은 서버에 저장하지 않는다.
+- 서버 설정에서 AI를 끄면(`llm.enabled=false`) 모든 질문을 "유성구 유치원"으로 해석한다.
+
+**에러**
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 400 | `INVALID_INPUT` | 질문이 비어 있거나 200자를 넘음 |
+| 429 | `TOO_MANY_REQUESTS` | 하루 AI 사용 횟수를 모두 씀 |
+| 502 | `EXTERNAL_API_ERROR` | AI 또는 카카오 호출 실패, 카카오 REST 키가 설정되지 않음 |
+
+### 12.3 챗봇 추천 동 정보
+
+`GET /api/ai/chat/regions/{admCode}` · 로그인 필요
+
+챗봇이 추천한 동을 지도에 그릴 때 쓴다. AI를 부르지 않으므로 사용 횟수에 들어가지 않는다.
+
+| 경로 변수 | 타입 | 설명 |
+|---|---|---|
+| admCode | string | 행정동 코드 |
+
+**응답** `200 OK`
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| admCode | string | 행정동 코드 |
+| sidoName | string | 시도 이름 |
+| sigunguName | string | 시군구 이름 |
+| dongName | string | 행정동 이름 |
+| center | object | 중심 좌표 (`lat`, `lng`) |
+| facilityCounts | object | 동 안의 시설 수 ([FacilityCounts](#facilitycounts)) |
+| boundary | object | 동 경계 (GeoJSON geometry) |
+
+```json
+{
+  "admCode": "3020052600",
+  "sidoName": "대전광역시",
+  "sigunguName": "유성구",
+  "dongName": "학하동",
+  "center": { "lat": 36.342, "lng": 127.296 },
+  "facilityCounts": {
+    "convenience": 24, "busStop": 54, "hospital": 11, "park": 20,
+    "restaurant": 327, "cctv": 104, "police": 1
+  },
+  "boundary": {
+    "type": "MultiPolygon",
+    "coordinates": [[[[127.29, 36.34], [127.30, 36.34], [127.30, 36.35], [127.29, 36.34]]]]
+  }
+}
+```
+
+**에러**
+
+| HTTP | code | 상황 |
+|---|---|---|
+| 404 | `NOT_FOUND` | 없는 행정동 코드 |
 
 ---
 

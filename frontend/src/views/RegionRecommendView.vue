@@ -9,6 +9,7 @@ import { recommendRegions } from '@/api/regions'
 import { useRegionLayer } from '@/composables/useRegionLayer'
 import { useAuthStore } from '@/stores/auth'
 import { useSavedRegionsStore } from '@/stores/savedRegions'
+import { useChatRegionStore } from '@/stores/chatRegion'
 import { useToastStore } from '@/stores/toast'
 import { storeToRefs } from 'pinia'
 import RegionComparePicker from '@/components/region/RegionComparePicker.vue'
@@ -86,6 +87,18 @@ function onSavedSelect(item) {
   extraRegion.value = inResults ? null : item // 이미 추천 결과에 있으면 그 결과를 그대로 선택한다
   selectedAdmCode.value = item.admCode
 }
+
+// 챗봇 답변에서 "지도에서 보기"를 눌렀을 때. 저장된 지역을 누른 것과 똑같이 보여 준다
+const chatRegion = useChatRegionStore()
+watch(
+  () => chatRegion.region,
+  (region) => {
+    if (!region) return
+    onSavedSelect(region)
+    chatRegion.clear()
+  },
+  { immediate: true },
+)
 
 const { weights } = storeToRefs(useWeightsStore())
 const {

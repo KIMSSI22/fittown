@@ -3,8 +3,8 @@
 대전 행정동의 생활 인프라를 분석해 동네를 추천하는 FitTown 백엔드의 REST API 목록이다.
 요청, 응답 필드와 에러는 [상세 명세서](./api.md)에 있다.
 
-- 기준일: 2026-12-22 (`master` 브랜치)
-- API 수: 37개
+- 기준일: 2026-12-23 (`master` 브랜치)
+- API 수: 39개
 
 ## 1. 공통 사항
 
@@ -32,8 +32,9 @@
 | 404 | `NOT_FOUND` | 대상이 없음 |
 | 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 HTTP 메서드 |
 | 409 | `DUPLICATE` | 중복 |
+| 429 | `TOO_MANY_REQUESTS` | 하루 AI 사용 횟수를 모두 씀 |
 | 500 | `INTERNAL_ERROR` | 서버 오류 |
-| 502 | `EXTERNAL_API_ERROR` | 외부 API(TMAP, AI) 실패 |
+| 502 | `EXTERNAL_API_ERROR` | 외부 API(TMAP, AI, 카카오) 실패 |
 
 ## 2. API 목록
 
@@ -68,6 +69,8 @@
 | 지역 저장 해제 | DELETE | `/api/saved-regions/{admCode}` | O | 저장 목록에서 삭제 |
 | 두 지역 비교 | POST | `/api/saved-regions/compare` | O | 저장한 지역 두 곳의 점수 비교와 AI 설명 |
 | 자연어 조건 해석 | POST | `/api/ai/conditions` | O | 원하는 동네를 쓴 문장을 중요도 6개로 변환 |
+| 챗봇 질문 | POST | `/api/ai/chat` | O | 장소나 조건으로 동네 추천, 자동차 이동 시간 답변 |
+| 챗봇 추천 동 정보 | GET | `/api/ai/chat/regions/{admCode}` | O | 추천한 동을 지도에 그릴 경계와 시설 수 |
 
 ### 지도, 위치 분석, 길찾기
 

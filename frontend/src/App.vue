@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import ToastMessage from '@/components/common/ToastMessage.vue'
+import ChatWidget from '@/components/chat/ChatWidget.vue'
 
 const route = useRoute()
 </script>
@@ -12,6 +13,7 @@ const route = useRoute()
     <AppSidebar v-if="!route.meta.hideAppSidebar" />
     <main class="content"><RouterView /></main>
     <ToastMessage />
+    <ChatWidget v-if="route.name !== 'login' && route.name !== 'signup'" />
   </div>
 </template>
 
