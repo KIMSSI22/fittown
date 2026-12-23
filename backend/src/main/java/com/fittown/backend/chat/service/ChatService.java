@@ -28,19 +28,24 @@ public class ChatService {
             이렇게 물어보세요.
             · 유성구에서 유치원 가까운 동네 추천해줘
             · 대전에서 대형마트랑 가까운 동네 알려줘
-            · 중구에서 공원 많고 안전한 동네 추천해줘""";
+            · 중구에서 공원 많고 안전한 동네 추천해줘
+            · 대전역에서 충남대까지 많이 막혀?""";
 
     private final AiService aiService;
     private final AiUsageLimiter usageLimiter;
     private final PlaceRecommendService placeRecommendService;
     private final RegionRecommendService regionRecommendService;
 
+    private final TrafficService trafficService;
+
     public ChatService(AiService aiService, AiUsageLimiter usageLimiter,
-                       PlaceRecommendService placeRecommendService, RegionRecommendService regionRecommendService) {
+                       PlaceRecommendService placeRecommendService, RegionRecommendService regionRecommendService,
+                       TrafficService trafficService) {
         this.aiService = aiService;
         this.usageLimiter = usageLimiter;
         this.placeRecommendService = placeRecommendService;
         this.regionRecommendService = regionRecommendService;
+        this.trafficService = trafficService;
     }
 
     public ChatResponse answer(long userId, boolean admin, String question) {
@@ -49,9 +54,19 @@ public class ChatService {
         return switch (intent.type()) {
             case PLACE_RECOMMEND -> recommendByPlace(intent);
             case INFRA_RECOMMEND -> recommendByInfra(intent, question);
-            case TRAFFIC -> ChatResponse.text("교통 질문은 아직 준비 중이에요.\n" + EXAMPLES);
+            case TRAFFIC -> answerTraffic(intent);
             case UNSUPPORTED -> ChatResponse.text("그 질문에는 정확한 데이터가 없어서 답하기 어려워요.\n" + EXAMPLES);
         };
+    }
+
+    /** 두 곳 사이의 자동차 이동 시간 → 카카오 길찾기 */
+    private ChatResponse answerTraffic(ChatIntent intent) {
+        String origin = intent.origin().strip();
+        String destination = intent.destination().strip();
+        if (origin.isEmpty() || destination.isEmpty() || origin.length() > 30 || destination.length() > 30) {
+            return ChatResponse.text("출발지와 도착지를 함께 알려 주세요. 예: 대전역에서 충남대까지 많이 막혀?");
+        }
+        return trafficService.answer(origin, destination);
     }
 
     /** 유치원, 대형마트처럼 우리 DB에 없는 장소 → 카카오 장소 검색 */

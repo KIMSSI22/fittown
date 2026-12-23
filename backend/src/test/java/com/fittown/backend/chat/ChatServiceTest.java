@@ -21,6 +21,7 @@ import com.fittown.backend.chat.dto.DongPlaces;
 import com.fittown.backend.chat.dto.DongPlaces.PlaceCount;
 import com.fittown.backend.chat.service.ChatService;
 import com.fittown.backend.chat.service.PlaceRecommendService;
+import com.fittown.backend.chat.service.TrafficService;
 import com.fittown.backend.common.exception.BusinessException;
 import com.fittown.backend.common.exception.ErrorCode;
 import com.fittown.backend.region.service.RegionRecommendService;
@@ -32,8 +33,8 @@ class ChatServiceTest {
     private final AiService ai = mock(AiService.class);
     private final PlaceRecommendService places = mock(PlaceRecommendService.class);
     private final RegionRecommendService regions = mock(RegionRecommendService.class);
-    private final ChatService service = new ChatService(ai, new AiUsageLimiter(2), places, regions);
-
+    private final TrafficService traffic = mock(TrafficService.class);
+    private final ChatService service = new ChatService(ai, new AiUsageLimiter(2), places, regions, traffic);
     @Test
     void 장소_질문은_조회한_숫자로_답한다() {
         when(ai.parseChatQuestion(any())).thenReturn(intent(Type.PLACE_RECOMMEND, "유치원"));
@@ -48,6 +49,17 @@ class ChatServiceTest {
         assertEquals("1km 안에는 없고, 가장 가까운 곳은 1.8km (달님유치원)", response.regions().get(1).reason());
     }
 
+    @Test
+    void 교통_질문은_출발지와_도착지가_모두_있어야_조회한다() {
+        when(ai.parseChatQuestion(any())).thenReturn(
+                new ChatIntent(Type.TRAFFIC, List.of(), District.ALL, "대전역", ""),
+                new ChatIntent(Type.TRAFFIC, List.of(), District.ALL, "대전역", " 충남대 "));
+        when(traffic.answer("대전역", "충남대")).thenReturn(ChatResponse.text("답"));
+
+        assertTrue(service.answer(1, false, "질문").message().contains("출발지와 도착지를"));
+        assertEquals("답", service.answer(1, false, "질문").message());
+    }
+    
     @Test
     void 답할_수_없는_질문은_지어내지_않고_예시를_보여_준다() {
         when(ai.parseChatQuestion(any())).thenReturn(intent(Type.UNSUPPORTED, ""));
