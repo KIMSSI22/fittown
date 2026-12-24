@@ -1,5 +1,17 @@
 # FitTown
 
+**내 기준으로 고르는 동네 추천 서비스**
+
+편의점, 정류장, 병원, 공원, 음식점, 안전의 중요도를 정하면 대전에서 나에게 맞는 동네를 추천합니다.
+
+| 자료 | 링크 |
+|---|---|
+| 시연 영상 | [영상 보기](https://www.youtube.com/watch?v=KruTRYNKrJo) |
+| 발표 자료 | [PDF 보기](docs/FitTown_최종발표_7팀_김민서_유채은.pdf) |
+| API 명세서 | [요약](docs/api-summary.md) · [상세](docs/api.md) |
+| ERD | [ERD 문서](docs/FitTown_ERD.md) |
+
+
 ## 폴더 구조
 
 ```
