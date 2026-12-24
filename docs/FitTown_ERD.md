@@ -1,6 +1,7 @@
 ```mermaid
 erDiagram
     users ||..o{ social_accounts : "소셜 연동"
+    users ||..o{ refresh_tokens : "로그인 유지"
     users ||--o| user_weights : "내 가중치"
     users ||--o{ saved_locations : "위치 저장"
     users ||--o{ saved_regions : "지역 저장"
@@ -39,6 +40,13 @@ erDiagram
         varchar provider_user_id "UK(provider, provider_user_id)"
         timestamptz linked_at
     }
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK "토큰 원문 대신 SHA-256 해시만 저장"
+        timestamptz expires_at "만료 시각"
+        timestamptz created_at
+    }
     user_weights {
         bigint user_id PK, FK
         smallint w_convenience "1하 2중 3상"
@@ -74,7 +82,7 @@ erDiagram
         varchar code PK
         varchar name
         varchar icon
-        boolean is_filter_visible "POLICE만 false"
+        boolean is_filter_visible "지도 필터 노출 여부, CCTV만 false"
     }
     infra_facilities {
         bigint id PK
