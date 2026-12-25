@@ -15,7 +15,7 @@
 ## 폴더 구조
 
 ```
-final_project/
+FitTown/
     backend/            # Spring Boot 서버
     db/
         loader/         # 지역/인프라 데이터 적재 스크립트
